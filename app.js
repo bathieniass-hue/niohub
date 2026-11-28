@@ -623,6 +623,8 @@ const t=String(texte||'').replace(/\s+/g,' ').trim();
 return t.length>n?t.slice(0,n).trimEnd()+'…':t;
 }
 
+let mesProduitsListe=[]; // produits de la personne connectée (y compris désactivés)
+
 async function voirMesProduits(){
 montrer('mesproduits');
 const zone=document.getElementById('bmes');
@@ -630,10 +632,21 @@ zone.textContent='Chargement…';
 const s=await sessionValide();
 await chargerProduits();
 await assurerCatalogueComplet();
-if(!s||!s.user_id){zone.textContent='Connectez-vous dans Profil pour voir vos produits.';return;}
-const mes=distants.filter(l=>l.user_id===s.user_id);
-if(mes.length) zone.innerHTML=vueMesProduits(mes.map(l=>({id:Number(l.id),fond:fondImage(urlMiniature(l.photo),'#D9B26F').replace('no-repeat','').trim(),nom:l.nom,prix:l.prix,categorie:l.categorie||'',couleurs:l.couleurs||'',desc:l.desc==='Pas de description.'?'':couper(l.desc,90),actif:l.actif!==false})));
-else zone.textContent="Vous n'avez pas encore de produit publié.";
+if(!s||!s.user_id){mesProduitsListe=[];zone.textContent='Connectez-vous dans Profil pour voir vos produits.';return;}
+mesProduitsListe=distants.filter(l=>l.user_id===s.user_id);
+dessinerMesProduits();
+}
+
+// Affiche « Mes produits » selon ce qui est tapé dans la barre de recherche (nom, catégorie, couleur, description)
+function dessinerMesProduits(){
+const zone=document.getElementById('bmes');
+if(!zone) return;
+const champ=document.getElementById('mp-recherche');
+const q=(champ?champ.value:'').trim().toLowerCase();
+if(!mesProduitsListe.length){zone.textContent="Vous n'avez pas encore de produit publié.";return;}
+const liste=mesProduitsListe.filter(l=>!q||[l.nom,l.categorie,l.couleurs,l.desc].some(t=>String(t||'').toLowerCase().includes(q)));
+if(!liste.length){zone.textContent='Aucun produit ne correspond à « '+q+' ».';return;}
+zone.innerHTML=vueMesProduits(liste.map(l=>({id:Number(l.id),fond:fondImage(urlMiniature(l.photo),'#D9B26F').replace('no-repeat','').trim(),nom:l.nom,prix:l.prix,categorie:l.categorie||'',couleurs:l.couleurs||'',desc:l.desc==='Pas de description.'?'':couper(l.desc,90),actif:l.actif!==false})));
 }
 
 function remettreApercu(photo){

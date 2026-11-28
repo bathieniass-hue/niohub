@@ -21,6 +21,9 @@ const c=document.getElementById('mp-prix');
 c.value=formaterPrixSaisie(c.value);
 });
 
+// Barre de recherche de « Mes produits » (la liste est dessinée par app.js)
+document.getElementById('mp-recherche').addEventListener('input',()=>dessinerMesProduits());
+
 // Le produit (à moi) d'après son numéro, ou null avec un message
 async function monProduitOuErreur(id,verbe){
 const s=await sessionValide();

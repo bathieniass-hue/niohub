@@ -13,13 +13,13 @@ const couleurs=d.couleurs.length
 ?`<span class="mpv-couleurs">${d.couleurs.map(c=>`<span class="mpv-coul"><i style="background:${c.hex}"></i>${esc(c.nom)}</span>`).join('')}</span>`
 :'—';
 const ligne=(lib,val)=>`<div class="mpv-ligne"><span class="mpv-lib">${lib}</span><span class="mpv-val">${val}</span></div>`;
-return `<header><button class="retour" data-action="mesProduits">←</button><span style="font-weight:bold;font-size:20px">Mon produit</span><span></span></header>
+return `<header><button class="retour" data-action="mesProduits">←</button><span style="font-weight:bold;font-size:20px">Mon produit</span><button type="button" class="mp-entete-btn" data-action="modifierProduit" data-arg="${d.id}">Modifier</button></header>
 ${photos}
 <div class="mpv-nom">${esc(d.nom)}</div>
 <div class="price">${esc(d.prix)}</div>
 <div class="mp-etat${d.actif?' on':''}">${d.actif?'Visible par les acheteurs':'Désactivé : non visible par les acheteurs'}</div>
 <div class="mpv-info">${ligne('Catégorie',d.categorie?esc(d.categorie):'—')}${ligne('État',d.etat?esc(d.etat):'—')}${ligne('Couleur',couleurs)}${ligne('Description',d.desc?`<span class="mpv-desc">${esc(d.desc)}</span>`:'—')}</div>
-<div class="mpv-actions"><button type="button" class="btn" data-action="modifierProduit" data-arg="${d.id}">Modifier</button><button type="button" class="btn2" data-action="basculerProduit" data-arg="${d.id}">${d.actif?'Désactiver':'Activer'}</button><button type="button" class="btn2 danger" data-action="supprimerProduit" data-arg="${d.id}">Supprimer</button></div>`;
+<div class="mpv-actions"><button type="button" class="btn2 danger" data-action="supprimerProduit" data-arg="${d.id}">Supprimer</button><button type="button" class="btn2" data-action="basculerProduit" data-arg="${d.id}">${d.actif?'Désactiver':'Activer'}</button></div>`;
 }
 
 // Modification : page complète, créée une fois (les champs sont remplis par le moteur).
