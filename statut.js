@@ -57,5 +57,6 @@ return;
 }
 statutEnCours=false;
 c.statut=nouveau;
+dessinerListeCommandes(); // la liste des commandes montre déjà le nouveau statut au retour
 voirCommandeDetail(i);
 }

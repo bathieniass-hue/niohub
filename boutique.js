@@ -137,11 +137,18 @@ try{
 const r=await Donnees.commandes.deVendeur(s);
 if(!r.ok) throw new Error(r.status);
 commandesCache=await r.json();
-document.getElementById('liste-commandes').innerHTML=vueCommandesListe(commandesCache.map(c=>{
+dessinerListeCommandes();
+}catch(e){document.getElementById('liste-commandes').textContent='Erreur de chargement. Vérifiez votre connexion.';}
+}
+
+// Dessine la liste d'après commandesCache : au chargement, et aussitôt après un changement de statut (statut.js)
+function dessinerListeCommandes(){
+const zone=document.getElementById('liste-commandes');
+if(!zone) return;
+zone.innerHTML=vueCommandesListe(commandesCache.map(c=>{
 const st=c.statut||'À préparer';
 return {produit:c.produit,quantite:c.quantite,client:c.nom_client,total:c.total?' · '+Number(c.total).toLocaleString('fr-FR')+' FCFA':'',statut:st,couleur:couleurStatut(st)};
 }));
-}catch(e){document.getElementById('liste-commandes').textContent='Erreur de chargement. Vérifiez votre connexion.';}
 }
 
 // voirCommandeDetail() est définie dans statut.js (détail + changement de statut).
