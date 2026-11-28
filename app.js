@@ -67,7 +67,8 @@ let restaurationScroll=false;
 const CLE_CATALOGUE='niohub_catalogue_v1';
 
 function esc(t){return String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function tous(){return (AFFICHER_DEMO?defauts:[]).concat(distants);}
+// Les produits désactivés par leur boutique ne sont plus visibles (ils restent dans « Mes produits »)
+function tous(){return (AFFICHER_DEMO?defauts:[]).concat(distants.filter(p=>p.actif!==false));}
 
 // Accepte uniquement une image en base64 ou un fichier de notre Supabase Storage.
 function urlSure(u){
@@ -209,6 +210,7 @@ couleur:'#D9B26F',
 categorie:l.categorie||null,
 etat:l.etat||null,
 couleurs:l.couleurs||null,
+actif:l.actif!==false,
 date:l.created_at||null
 };
 }
@@ -245,7 +247,7 @@ distants=frais.concat(reste);
 }
 
 function signatureAccueil(){
-return JSON.stringify([distants.map(p=>[p.id,p.nom,p.prix,p.photo,p.photos,p.categorie]),boutiquesCache.map(b=>[b.user_id,b.nom,b.logo,b.adresse]),notesVendeurs,chargementEchoue]);
+return JSON.stringify([distants.map(p=>[p.id,p.nom,p.prix,p.photo,p.photos,p.categorie,p.actif]),boutiquesCache.map(b=>[b.user_id,b.nom,b.logo,b.adresse]),notesVendeurs,chargementEchoue]);
 }
 function rendreSiChange(){
 const signature=signatureAccueil();
@@ -615,6 +617,12 @@ if(v==='boutique') return voirBoutique();
 return voirAccueil();
 }
 
+// Texte raccourci : au-delà de n caractères, la fin est remplacée par « … »
+function couper(texte,n){
+const t=String(texte||'').replace(/\s+/g,' ').trim();
+return t.length>n?t.slice(0,n).trimEnd()+'…':t;
+}
+
 async function voirMesProduits(){
 montrer('mesproduits');
 const zone=document.getElementById('bmes');
@@ -624,7 +632,7 @@ await chargerProduits();
 await assurerCatalogueComplet();
 if(!s||!s.user_id){zone.textContent='Connectez-vous dans Profil pour voir vos produits.';return;}
 const mes=distants.filter(l=>l.user_id===s.user_id);
-if(mes.length) zone.innerHTML=vueMesProduits(mes.map(l=>({id:Number(l.id),fond:fondImage(urlMiniature(l.photo),'#D9B26F').replace('no-repeat','').trim(),nom:l.nom,prix:l.prix})));
+if(mes.length) zone.innerHTML=vueMesProduits(mes.map(l=>({id:Number(l.id),fond:fondImage(urlMiniature(l.photo),'#D9B26F').replace('no-repeat','').trim(),nom:l.nom,prix:l.prix,categorie:l.categorie||'',couleurs:l.couleurs||'',desc:l.desc==='Pas de description.'?'':couper(l.desc,90),actif:l.actif!==false})));
 else zone.textContent="Vous n'avez pas encore de produit publié.";
 }
 
@@ -651,24 +659,6 @@ montrer('ajout');
 }
 
 function retourAjout(){retourVers(origineAjout);}
-
-async function modifierProduit(id){
-const s=await sessionValide();
-const p=distants.find(x=>x.id===id);
-if(!p||!s||p.user_id!==s.user_id){bandeau('Vous ne pouvez modifier que vos produits.','erreur');return;}
-editId=p.id;
-origineAjout='mesproduits';
-photoBlob=null;
-photoMiniBlob=null;
-photoExistante=p.photo||"";
-document.getElementById('ajout-titre').textContent='Modifier le produit';
-document.getElementById('ajout-publier').textContent='Enregistrer les modifications';
-document.getElementById('nom').value=p.nom;
-document.getElementById('prix').value=p.prix.replace(/\D/g,'');
-document.getElementById('desc').value=p.desc==='Pas de description.'?'':p.desc;
-remettreApercu(photoExistante);
-montrer('ajout');
-}
 
 async function supprimerProduit(id){
 const s=await sessionValide();

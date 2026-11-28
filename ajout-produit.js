@@ -164,7 +164,7 @@ dessinerPhotos();
 majBarre();
 };
 
-// ---------- Ouverture : nouveau produit / modification ----------
+// ---------- Ouverture : nouveau produit (la modification a son propre écran : mon-produit.js) ----------
 function libererPhotos(){
 photosAjout.forEach(ph=>{if(ph.blob&&ph.src) try{URL.revokeObjectURL(ph.src);}catch(e){}});
 photosAjout=[];
@@ -178,23 +178,6 @@ anciennesPhotos=[];
 produitAvaitExtras=false;
 champPrix.value='';
 allerEtape(1);
-};
-
-const modifierProduitAvantEtapes=modifierProduit;
-modifierProduit=async function(id){
-await modifierProduitAvantEtapes(id);
-if(editId!==id) return;
-const p=distants.find(x=>x.id===id);
-if(!p) return;
-libererPhotos();
-const extras=extrasDe(p);
-const urls=[p.photo].concat(extras).filter(Boolean);
-anciennesPhotos=urls.slice();
-produitAvaitExtras=extras.length>0;
-photosAjout=urls.map(u=>({src:urlSure(u)||'',blob:null,mini:null,existant:u,urlTeleversee:null,ratio:ratiosPhotos.get(u)||null}));
-photosAjout.forEach(it=>{if(!it.ratio&&it.src) mesurerRatioPhoto(it.existant).then(r=>{if(r){it.ratio=r;dessinerPhotos();}});});
-champPrix.value=formaterPrixSaisie(String(p.prix).replace(/\D/g,''));
-allerEtape(3);
 };
 
 // ---------- Plusieurs photos sur la fiche produit ----------

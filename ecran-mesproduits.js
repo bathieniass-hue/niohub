@@ -4,6 +4,6 @@
 <header><button class="retour" data-action="boutique">←</button><span style="font-weight:bold;font-size:20px">Mes produits</span><span></span></header>
 <button class="btn" data-action="ajouterProduit" data-arg="mesproduits">+ Ajouter un produit</button>
 <label>Produits publiés</label>
-<div id="bmes" class="liste">Chargement…</div>
+<div id="bmes" class="mp-liste">Chargement…</div>
 </div>
 `;

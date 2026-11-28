@@ -13,7 +13,7 @@ window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js',{up
 document.addEventListener('gesturestart',e=>e.preventDefault());
 
 // ---------- Écrans avec saisie : on n'y actualise jamais (pour ne rien effacer) ----------
-const ECRANS_SAISIE=['ajout','commande','chat','boutique-form','profil-modif','avis-page','auth'];
+const ECRANS_SAISIE=['ajout','modifprod','commande','chat','boutique-form','profil-modif','avis-page','auth'];
 function ecranAvecSaisie(){
 const ouvert=ECRANS_SAISIE.some(id=>{const e=document.getElementById(id);return e&&e.style.display==='block';});
 const champ=/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement&&document.activeElement.tagName)||'');

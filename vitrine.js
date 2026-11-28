@@ -47,7 +47,7 @@ return;
 }
 const n=notesVendeurs[userId];
 await assurerCatalogueComplet();
-const produits=distants.filter(p=>p.user_id===userId);
+const produits=distants.filter(p=>p.user_id===userId&&p.actif!==false);
 page.innerHTML=vueVitrine({
 nom:b.nom||'',
 initiale:(b.nom||'N').charAt(0).toUpperCase(),

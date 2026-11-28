@@ -130,15 +130,6 @@ await voirAjoutAvantDetails(origine);
 reinitialiserDetails();
 };
 
-const modifierProduitAvantDetails=modifierProduit;
-modifierProduit=async function(id){
-await modifierProduitAvantDetails(id);
-if(editId===id){
-const p=distants.find(x=>x.id===id);
-if(p) remplirDetailsDepuis(p);
-}
-};
-
 async function lireErreurSupabase(r){
 let texte='';
 try{

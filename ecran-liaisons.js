@@ -100,6 +100,12 @@ vitrineFiche:function(){return appeler('voirVitrineDepuisFiche');},
 suggestion:function(k){return appeler('choisirSuggestion',Number(k));},
 modifierProduit:function(id){return appeler('modifierProduit',Number(id));},
 supprimerProduit:function(id){return appeler('supprimerProduit',Number(id));},
+monProduit:function(id){return appeler('voirMonProduit',Number(id));},
+basculerProduit:function(id){return appeler('basculerProduit',Number(id));},
+modifRetour:function(){return appeler('retourModif');},
+modifEnregistrer:function(){return appeler('enregistrerModif');},
+modifRetirerPhoto:function(i){return appeler('retirerPhotoModif',Number(i));},
+modifCouleur:function(c){return appeler('basculerCouleurModif',c);},
 retourFiche:function(){return appeler('retourFiche');},
 fermerFiche:function(){return appeler('fermerFiche');},
 fermerVitrine:function(){return appeler('fermerVitrine');},
@@ -130,6 +136,7 @@ ouvrir:function(id){var c=document.getElementById(id);if(c) c.click();}
 // Changement d'un champ (un fichier choisi, par exemple) : le moteur reçoit l'événement
 const CHANGEMENT={
 choisirPhoto:function(e){return appeler('choisirPhoto',e);},
+modifChoisirPhoto:function(e){return appeler('choisirPhotoModif',e);},
 choisirLogo:function(e){return appeler('choisirLogo',e);},
 choisirPhotoProfil:function(e){return appeler('choisirPhotoProfil',e);}
 };

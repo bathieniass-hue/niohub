@@ -61,7 +61,8 @@ function vueSuggestions(l){
 return l.map(s=>`<button data-action="suggestion" data-arg="${s.k}"><span class="sug-txt">${esc(s.avant)}<b>${esc(s.milieu)}</b>${esc(s.apres)}</span>${s.boutique?'<span class="tag-b">Boutique</span>':'<span class="tag-p">Produit</span>'}<span class="sug-photo${s.boutique?' rond':''}" style="background:${s.fond}">${esc(s.initiale||'')}</span></button>`).join('');
 }
 
-// « Mes produits ». l = [{ id, fond (valeur CSS prête), nom, prix }]
+// « Mes produits ». l = [{ id, fond (valeur CSS prête), nom, prix, categorie, couleurs, desc (déjà raccourcie, '' si aucune), actif }]
+// Toucher la carte ouvre le produit ; les boutons du bas modifient ou activent/désactivent.
 function vueMesProduits(l){
-return l.map(p=>`<div class="ligne"><div class="vignette" style="background:${p.fond}"></div><div style="flex:1"><div class="name">${esc(p.nom)}</div><div class="price">${esc(p.prix)}</div></div><button data-action="modifierProduit" data-arg="${p.id}" style="border:0;background:none;color:#0E6B47;font-weight:bold;font-size:13px">Modifier</button><button data-action="supprimerProduit" data-arg="${p.id}" style="border:0;background:none;color:#B4291A;font-weight:bold;font-size:13px">Supprimer</button></div>`).join('');
+return l.map(p=>`<div class="mp-carte${p.actif?'':' off'}"><div class="mp-haut" data-action="monProduit" data-arg="${p.id}"><div class="mp-photo" style="background:${p.fond}"></div><div class="mp-corps"><div class="name">${esc(p.nom)}</div><div class="price">${esc(p.prix)}</div>${(p.categorie||p.couleurs)?`<div class="mp-meta">${esc([p.categorie,p.couleurs].filter(Boolean).join(' · '))}</div>`:''}${p.desc?`<div class="mp-desc">${esc(p.desc)}</div>`:''}${p.actif?'':'<div class="mp-etat">Désactivé</div>'}</div></div><div class="mp-actions"><button type="button" class="mp-b-modif" data-action="modifierProduit" data-arg="${p.id}">Modifier</button><button type="button" class="${p.actif?'mp-b-off':'mp-b-on'}" data-action="basculerProduit" data-arg="${p.id}">${p.actif?'Désactiver':'Activer'}</button></div></div>`).join('');
 }

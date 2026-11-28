@@ -589,3 +589,50 @@ body.sombre .nio-boutique .nio-resume{color:#9DB5A5}
 .chat-envoyer{width:52px;height:52px;border-radius:26px;border:0;background:#0E6B47;display:flex;align-items:center;justify-content:center;flex-shrink:0;padding:0}
 .chat-envoyer svg{width:24px;height:24px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .chat-envoyer:disabled{opacity:.5}
+
+/* ===== Mes produits : cartes, consultation, modification ===== */
+.mp-liste{color:#6B6254;font-size:14px}
+.mp-carte{background:#fff;border:1px solid #EDE5D3;border-radius:16px;padding:12px;margin-bottom:12px}
+.mp-haut{display:flex;gap:12px;cursor:pointer}
+.mp-photo{width:104px;height:104px;border-radius:14px;flex-shrink:0;background-color:#D9B26F}
+.mp-corps{flex:1;min-width:0}
+.mp-meta{font-size:12px;color:#6B6254;margin-top:4px}
+.mp-desc{font-size:13px;color:#6B6254;margin-top:4px;line-height:1.4}
+.mp-etat{display:inline-block;margin:6px 0;font-size:11px;font-weight:bold;color:#B4291A;background:#FBE9E6;border-radius:8px;padding:3px 9px}
+.mp-etat.on{color:#0E6B47;background:#E3F3EA}
+.mp-carte.off .mp-photo{opacity:.45;filter:grayscale(1)}
+.mp-actions{display:flex;gap:8px;margin-top:10px}
+.mp-actions button{flex:1;height:38px;border-radius:10px;font-size:13px;font-weight:bold;background:#fff;border:1.5px solid #D8CDB4;color:#6B6254;margin:0}
+.mp-actions .mp-b-modif{border-color:#0E6B47;color:#0E6B47}
+.mp-actions .mp-b-on{background:#0E6B47;border-color:#0E6B47;color:#fff}
+.mpv-photos{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;margin:4px 0 14px;scrollbar-width:none}
+.mpv-photos::-webkit-scrollbar{display:none}
+.mpv-photo{flex:0 0 88%;aspect-ratio:4/3;border-radius:16px;scroll-snap-align:start;background-color:#D9B26F}
+.mpv-photos.une .mpv-photo{flex-basis:100%}
+.mpv-nom{font-size:20px;font-weight:bold;color:#1E1A14}
+.mpv-info{background:#fff;border:1px solid #EDE5D3;border-radius:14px;padding:2px 14px;margin:12px 0}
+.mpv-ligne{display:flex;gap:12px;padding:11px 0;border-bottom:1px solid #EDE5D3;font-size:14px}
+.mpv-ligne:last-child{border-bottom:0}
+.mpv-lib{width:92px;flex-shrink:0;color:#6B6254}
+.mpv-val{flex:1;min-width:0;color:#1E1A14;overflow-wrap:anywhere}
+.mpv-desc{white-space:pre-wrap}
+.mpv-couleurs{display:flex;flex-wrap:wrap;gap:6px 12px}
+.mpv-coul{display:inline-flex;align-items:center;gap:6px}
+.mpv-coul i{width:16px;height:16px;border-radius:8px;border:1px solid #8A8170;display:inline-block}
+.mpv-actions{margin-bottom:30px}
+.btn2.danger{color:#B4291A;border-color:#B4291A}
+.page select{width:100%;height:48px;padding:0 12px;border:1px solid #E6DECB;border-radius:12px;background:#fff;color:#1E1A14;font-family:sans-serif}
+.mp-couleurs{display:flex;flex-wrap:wrap;gap:12px 6px;margin:6px 0 4px}
+.mp-couleurs .dp-sw{width:52px}
+.mp-barre{display:flex;gap:10px;margin:20px 0 30px}
+.mp-barre .btn,.mp-barre .btn2{flex:1;width:auto;margin:0;height:50px}
+body.sombre .mp-carte,body.sombre .mpv-info{background:#0F2418;border-color:#24472F}
+body.sombre .mp-meta,body.sombre .mp-desc,body.sombre .mpv-lib{color:#9DB5A5}
+body.sombre .mpv-nom,body.sombre .mpv-val{color:#EAF3EC}
+body.sombre .mpv-ligne{border-bottom-color:#24472F}
+body.sombre .mp-actions button{background:transparent;border-color:#24472F;color:#EAF3EC}
+body.sombre .mp-actions .mp-b-modif{border-color:#3BBF4B;color:#3BBF4B}
+body.sombre .mp-actions .mp-b-on{background:#0E6B47;border-color:#0E6B47;color:#fff}
+body.sombre .mp-etat{background:#3A1A16;color:#F4A49B}
+body.sombre .mp-etat.on{background:#12341F;color:#7DDB8A}
+body.sombre .page select{background:#0F2418;border-color:#24472F;color:#EAF3EC}
