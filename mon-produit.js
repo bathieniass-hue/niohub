@@ -12,6 +12,7 @@ let mpAvaitExtras=false;
 let mpOrigine='mesproduits';   // d'où l'on vient : 'mesproduits' ou 'monproduit'
 let mpCouleurs=[];
 let mpEnCours=false;
+let monProduitOrigine=null;    // { vue, y } : l'écran d'où l'on a ouvert le produit (accueil, recherche, Mes produits…)
 
 const pageMonProduit=creerPage('monproduit');
 const pageModifProduit=creerPage('modifprod');
@@ -20,6 +21,16 @@ document.getElementById('mp-prix').addEventListener('input',()=>{
 const c=document.getElementById('mp-prix');
 c.value=formaterPrixSaisie(c.value);
 });
+
+// Ouvrir un de SES produits (accueil, recherche, favoris, vitrine…) ouvre le même écran que depuis « Mes produits »
+// (ce fichier est chargé après les autres enveloppes de ouvrir() : celle-ci passe en premier)
+const ouvrirAvantMonProduit=ouvrir;
+ouvrir=function(i){
+const p=tous()[i];
+const s=lireSession();
+if(p&&p.id&&p.user_id&&s&&s.user_id&&p.user_id===s.user_id){voirMonProduit(Number(p.id));return;}
+ouvrirAvantMonProduit(i);
+};
 
 // Barre de recherche de « Mes produits » (la liste est dessinée par app.js)
 document.getElementById('mp-recherche').addEventListener('input',()=>dessinerMesProduits());
@@ -37,6 +48,7 @@ async function voirMonProduit(id){
 const r=await monProduitOuErreur(id,'consulter');
 if(!r) return;
 const p=r.p;
+if(vueCourante!=='monproduit'&&vueCourante!=='modifprod') monProduitOrigine={vue:vueCourante,y:window.scrollY};
 const photos=[p.photo].concat(extrasDe(p)).map(urlSure).filter(Boolean);
 const couleurs=String(p.couleurs||'').split(',').map(x=>x.trim()).filter(Boolean).map(n=>{
 const c=COULEURS_PRODUIT.find(x=>x.nom===n);
@@ -54,6 +66,21 @@ couleurs:couleurs,
 desc:p.desc==='Pas de description.'?'':p.desc
 });
 montrer('monproduit');
+}
+
+// ← de la consultation : on retourne là où l'on était (accueil à la même position, recherche, Mes produits…)
+function retourMonProduit(){
+const o=monProduitOrigine;
+monProduitOrigine=null;
+if(!o||!o.vue||o.vue==='mesproduits'||o.vue==='monproduit'||o.vue==='modifprod'){voirMesProduits();return;}
+montrer(o.vue);
+const y=o.y||0;
+if(y>0){
+window.scrollTo(0,y);
+requestAnimationFrame(()=>window.scrollTo(0,y));
+setTimeout(()=>window.scrollTo(0,y),80);
+setTimeout(()=>window.scrollTo(0,y),250);
+}
 }
 
 // ---------- Activer / désactiver ----------
@@ -77,6 +104,7 @@ return;
 }
 p.actif=actif;
 try{sauverCatalogueLocal();}catch(e){}
+try{afficherGrille();}catch(e){}   // l'accueil montre ou cache le produit aussitôt
 bandeau(actif?'Produit activé : il est de nouveau visible.':'Produit désactivé : il n\'est plus visible par les acheteurs.');
 if(vueCourante==='monproduit') voirMonProduit(id);
 else voirMesProduits();

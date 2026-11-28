@@ -13,7 +13,7 @@ const couleurs=d.couleurs.length
 ?`<span class="mpv-couleurs">${d.couleurs.map(c=>`<span class="mpv-coul"><i style="background:${c.hex}"></i>${esc(c.nom)}</span>`).join('')}</span>`
 :'—';
 const ligne=(lib,val)=>`<div class="mpv-ligne"><span class="mpv-lib">${lib}</span><span class="mpv-val">${val}</span></div>`;
-return `<header><button class="retour" data-action="mesProduits">←</button><span style="font-weight:bold;font-size:20px">Mon produit</span><button type="button" class="mp-entete-btn" data-action="modifierProduit" data-arg="${d.id}">Modifier</button></header>
+return `<header><button class="retour" data-action="monProduitRetour">←</button><span style="font-weight:bold;font-size:20px">Mon produit</span><button type="button" class="mp-entete-btn" data-action="modifierProduit" data-arg="${d.id}">Modifier</button></header>
 ${photos}
 <div class="mpv-nom">${esc(d.nom)}</div>
 <div class="price">${esc(d.prix)}</div>
