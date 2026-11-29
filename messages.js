@@ -556,6 +556,34 @@ ws.onerror=()=>{try{ws.close();}catch(e){}};
 apresAccueil(assurerTempsReel,3000);
 
 // ---------- supprimer un de ses messages ----------
+// Appui long sur un de mes messages : le petit menu « Supprimer » apparaît (toucher ailleurs le referme)
+(function(){
+let minuteur=null,depart=null;
+function annuler(){clearTimeout(minuteur);minuteur=null;depart=null;}
+document.addEventListener('pointerdown',function(e){
+if(e.pointerType==='mouse'&&e.button!==0) return;
+const t=e.target;
+if(!t||!t.closest) return;
+if(!t.closest('.bulle-actions')) document.querySelectorAll('.bulle-actions').forEach(x=>x.remove());
+annuler();
+const bulle=t.closest('.bulle.touchable');
+if(!bulle) return;
+depart={x:e.clientX,y:e.clientY};
+minuteur=setTimeout(function(){
+minuteur=null;
+if(navigator.vibrate) navigator.vibrate(15);
+menuMessage(bulle);
+},500);
+});
+document.addEventListener('pointermove',function(e){
+if(depart&&(Math.abs(e.clientX-depart.x)>10||Math.abs(e.clientY-depart.y)>10)) annuler();
+});
+document.addEventListener('pointerup',annuler);
+document.addEventListener('pointercancel',annuler);
+document.addEventListener('contextmenu',function(e){
+if(e.target.closest&&e.target.closest('.bulle.touchable')) e.preventDefault();
+});
+})();
 function menuMessage(bulle){
 const deja=bulle.nextElementSibling&&bulle.nextElementSibling.classList.contains('bulle-actions');
 document.querySelectorAll('.bulle-actions').forEach(x=>x.remove());

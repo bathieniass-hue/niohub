@@ -191,7 +191,7 @@ html.sombre{background:#07130C}
 body.sombre{background:#07130C;color:#EAF3EC}
 body.sombre .page h1,body.sombre .nomboutique,body.sombre .fiche .titre,body.sombre #fnom,body.sombre .page .titre-ecran,body.sombre .entete-ecran .titre-ecran{color:#EAF3EC}
 body.sombre .retour{color:#EAF3EC}
-body.sombre .chat-action{background:#0F2418;border-color:#24472F;color:#EAF3EC}
+body.sombre .chat-action{color:#EAF3EC}
 body.sombre .card,body.sombre .liste,body.sombre .boutique,body.sombre .chat-produit,body.sombre .accueil-vide{background:#0F2418;border-color:#24472F;color:#EAF3EC}
 body.sombre .page input,body.sombre .page textarea,body.sombre .champ-tel,body.sombre .bulle.autre,body.sombre #chat .chat-saisie input,body.sombre #dp-card,body.sombre .dp-choix,body.sombre #dp-card #desc{background:#0F2418;border-color:#24472F;color:#EAF3EC}
 body.sombre .page input::placeholder,body.sombre .page textarea::placeholder,body.sombre #chat .chat-saisie input::placeholder{color:#6F8A78}
@@ -551,9 +551,12 @@ body.sombre .nio-boutique .nio-resume{color:#9DB5A5}
 .conv{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid #EDE5D3;cursor:pointer}
 .conv-img{width:52px;height:52px;border-radius:26px;flex-shrink:0;background:#F2B233;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:20px;color:#1E1A14}
 .chat-avatar{width:40px;height:40px;border-radius:20px;flex-shrink:0;background:#F2B233;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:16px;color:#1E1A14}
-.chat-actions{display:flex;gap:8px;flex-shrink:0}
-.chat-action{width:44px;height:44px;border-radius:12px;border:1px solid #E6DECB;background:#fff;display:flex;align-items:center;justify-content:center;padding:0;text-decoration:none}
-.chat-action svg{width:22px;height:22px}
+.chat-actions{display:flex;gap:2px;flex-shrink:0}
+.chat-action{width:40px;height:44px;border-radius:12px;border:0;background:none;display:flex;align-items:center;justify-content:center;padding:0;text-decoration:none}
+.chat-action svg{width:24px;height:24px}
+.chat-plus{width:32px;height:44px;flex-shrink:0;padding:0;border:0;background:none;display:flex;align-items:center;justify-content:center;color:#1E1A14}
+.chat-plus svg{width:22px;height:22px;fill:currentColor}
+body.sombre .chat-plus{color:#EAF3EC}
 .chat-action.appel svg{fill:none;stroke:#0E6B47;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .chat-action.whatsapp svg{fill:#25A55F}
 .chat-sujet{display:flex;justify-content:center;margin:16px 0 6px}
@@ -592,6 +595,11 @@ body.sombre .nio-boutique .nio-resume{color:#9DB5A5}
 .chat-envoyer{width:52px;height:52px;border-radius:26px;border:0;background:#0E6B47;display:flex;align-items:center;justify-content:center;flex-shrink:0;padding:0}
 .chat-envoyer svg{width:24px;height:24px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .chat-envoyer:disabled{opacity:.5}
+/* Bouton d'envoi de la discussion : rond vert vif, flèche foncée (la page « Nous contacter » garde le sien) */
+#chat .chat-envoyer{background:#25D366}
+#chat .chat-envoyer svg{width:26px;height:26px;fill:#0B1A10;stroke:#0B1A10;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+/* Mes messages : l'appui long ouvre le menu, pas de sélection de texte */
+#chat .bulle.touchable{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 body.sombre #chat .chat-saisie textarea{background:#0F2418;border-color:#24472F;color:#EAF3EC}
 body.sombre #chat .chat-saisie textarea:focus{border-color:#3BBF4B}
 body.sombre #chat .chat-saisie textarea::placeholder{color:#6F8A78}

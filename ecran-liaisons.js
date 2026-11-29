@@ -86,7 +86,7 @@ reessayerListe:function(){return appeler('rafraichirListe');},
 reessayerChat:function(){return appeler('chargerChat',true);},
 voirProduitChat:function(){return appeler('voirProduitDuChat');},
 ouvrirProduitId:function(id){return appeler('ouvrirParId',/^\d+$/.test(String(id))?Number(id):id);},
-menuMessage:function(a,el){return appeler('menuMessage',el);},
+menuChat:function(){return appeler('ouvrirMenuChat');},   // les trois points du haut : fonction à définir (ouvrirMenuChat, messages.js)
 supprimerMessage:function(arg){var k=String(arg).lastIndexOf('|');return appeler('supprimerMessage',String(arg).slice(0,k),String(arg).slice(k+1)==='1');},
 ouvrirDemo:function(i){return appeler('ouvrir',Number(i));},
 vitrine:function(id){return appeler('voirVitrine',id);},

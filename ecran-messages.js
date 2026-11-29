@@ -32,10 +32,10 @@ return 'Impossible de charger vos messages. Vérifiez votre connexion. <button c
 
 // ----- discussion -----
 function vueChatPage(){
-return `<div class="entete-ecran"><button class="retour-carre" data-action="fermerChat" aria-label="Retour">←</button><div class="chat-avatar" id="chat-avatar"></div><span class="titre-ecran" id="chat-titre"></span><div class="chat-actions" id="chat-actions"></div></div>
+return `<div class="entete-ecran"><button class="retour-carre" data-action="fermerChat" aria-label="Retour">←</button><div class="chat-avatar" id="chat-avatar"></div><span class="titre-ecran" id="chat-titre"></span><div class="chat-actions" id="chat-actions"></div><button type="button" class="chat-plus" data-action="menuChat" aria-label="Plus d’options"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button></div>
 <div id="chat-produit"></div>
 <div id="chat-fil"></div>
-<div class="chat-saisie"><div class="chat-erreur" id="chat-erreur"></div><textarea id="chat-texte" rows="1" placeholder="Écrire un message…" maxlength="1000" autocomplete="off"></textarea><button id="chat-envoyer" class="chat-envoyer" data-action="envoyerChat" aria-label="Envoyer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>`;
+<div class="chat-saisie"><div class="chat-erreur" id="chat-erreur"></div><textarea id="chat-texte" rows="1" placeholder="Écrire un message…" maxlength="1000" autocomplete="off"></textarea><button id="chat-envoyer" class="chat-envoyer" data-action="envoyerChat" aria-label="Envoyer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20.5V13l9-1-9-1V3.5l18 8.5z"/></svg></button></div>`;
 }
 
 // Produit dont on parle. d = { nom, prix, ouvrable, fond (valeur CSS prête) }
@@ -52,23 +52,24 @@ return '<div class="chat-vide">Impossible de charger la conversation. Vérifiez 
 }
 
 // Coches sous l'heure d'un de mes messages. etat = 'attente' (pas encore parti) | 'envoye' | 'distribue' | 'lu'
+// Pour « distribué » et « lu », la 2e coche passe devant la 1re, qui est coupée autour d'elle (comme WhatsApp).
 function vueCoches(etat){
-const trace='fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"';
-if(etat==='attente') return '<svg class="coches attente" viewBox="0 0 24 24" aria-label="En attente d\'envoi" '+trace+'><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>';
-if(etat==='envoye') return '<svg class="coches" viewBox="0 0 24 24" aria-label="Envoyé" '+trace+'><path d="M4.5 12.5l4.5 4.5L18.5 7.5"/></svg>';
-return '<svg class="coches'+(etat==='lu'?' lu':'')+'" viewBox="0 0 24 24" aria-label="'+(etat==='lu'?'Lu':'Distribué')+'" '+trace+'><path d="M1.5 12.5l4.5 4.5L15.5 7.5"/><path d="M7.5 12.5l4.5 4.5L21.5 7.5"/></svg>';
+const trace='fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"';
+if(etat==='attente') return '<svg class="coches attente" viewBox="0 0 24 24" aria-label="En attente d’envoi" '+trace+'><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>';
+if(etat==='envoye') return '<svg class="coches" viewBox="0 0 24 24" aria-label="Envoyé" '+trace+'><path d="M6 12.5l3.5 3.5L18.5 7"/></svg>';
+return '<svg class="coches'+(etat==='lu'?' lu':'')+'" viewBox="0 0 24 24" aria-label="'+(etat==='lu'?'Lu':'Distribué')+'" '+trace+'><path d="M2 12.5L5.5 16L6.4 15.1"/><path d="M11.1 10.4L14.5 7"/><path d="M8.5 12.5l3.5 3.5L21 7"/></svg>';
 }
 
 // Le fil. l = liste d'éléments :
 //  { type:'jour', texte } | { type:'sujet', texte, produitId ('' si non cliquable) }
-//  { type:'supprime', miens, heure } | { type:'bulle', miens, attente, actionnable, mid, texte (HTML prêt), heure, etat ('' si ce n'est pas mon message) }
+//  { type:'supprime', miens, heure } | { type:'bulle', miens, attente, actionnable (mon message : appui long = menu Supprimer), mid, texte (HTML prêt), heure, etat ('' si ce n'est pas mon message) }
 // La bulle s'adapte à son texte ; l'heure (et les coches) se place en bas à droite, à côté du texte s'il y a de la place.
 function vueFilChat(l){
 return l.map(e=>{
 if(e.type==='jour') return '<div class="chat-jour">'+esc(e.texte)+'</div>';
 if(e.type==='sujet') return '<div class="chat-sujet'+(e.produitId?' cliquable':'')+'"><span'+(e.produitId?' data-action="ouvrirProduitId" data-arg="'+esc(e.produitId)+'"':'')+'>À propos de : '+esc(e.texte)+'</span></div>';
 if(e.type==='supprime') return '<div class="bulle '+(e.miens?'moi':'autre')+' supprime"><i>Message supprimé</i><span class="bulle-meta"><span class="bulle-heure">'+esc(e.heure)+'</span></span></div>';
-return '<div class="bulle '+(e.miens?'moi':'autre')+(e.attente?' attente':'')+(e.actionnable?' touchable':'')+'"'+(e.actionnable?' data-action="menuMessage" data-mid="'+esc(e.mid)+'" data-attente="'+(e.attente?'1':'')+'"':'')+'><span class="bulle-txt">'+e.texte+'</span><span class="bulle-meta"><span class="bulle-heure">'+esc(e.heure)+'</span>'+(e.etat?vueCoches(e.etat):'')+'</span></div>';
+return '<div class="bulle '+(e.miens?'moi':'autre')+(e.attente?' attente':'')+(e.actionnable?' touchable':'')+'"'+(e.actionnable?' data-mid="'+esc(e.mid)+'" data-attente="'+(e.attente?'1':'')+'"':'')+'><span class="bulle-txt">'+e.texte+'</span><span class="bulle-meta"><span class="bulle-heure">'+esc(e.heure)+'</span>'+(e.etat?vueCoches(e.etat):'')+'</span></div>';
 }).join('');
 }
 
