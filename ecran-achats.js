@@ -2,15 +2,17 @@
 // Reçoivent des données déjà prêtes (voir achats.js). Les boutons déclarent leur intention avec
 // data-action (voir ecran-liaisons.js).
 
-// Cadre de la liste (en-tête + zone « Chargement… » qui sera remplie ensuite)
+// Cadre de la liste : en-tête avec la loupe à droite, barre de recherche cachée (ouverte par la loupe), zone « Chargement… »
 function vueAchats(){
-return `<header><button class="retour" data-action="retourAchats">←</button><span style="font-weight:bold;font-size:20px">Mes achats</span><span></span></header><div id="liste-achats" class="liste" style="margin-top:0">Chargement…</div>`;
+return '<header><button class="retour" data-action="retourAchats">←</button><span style="font-weight:bold;font-size:20px">Mes achats</span><button type="button" class="rch-btn rch-btn-filtre cmd-loupe" data-action="achatsRecherche" aria-label="Rechercher un achat"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button></header><div id="ach-barre" class="cmd-barre"><input id="ach-recherche" type="search" enterkeyhint="search" placeholder="Rechercher un achat" autocomplete="off"><button type="button" class="rch-btn rch-btn-filtre" data-action="achatsRecherche" aria-label="Fermer la recherche">✕</button></div><div id="liste-achats" class="cmd-liste">Chargement…</div>';
 }
 
-// d = { achats:[{id, produit, quantite, date, statut, couleur}] }
+// Liste des achats en deux blocs : en cours, puis livrés ou annulés.
+// d = { achats:[{ id, fond (valeur CSS prête), produit, quantite, vendeur, total (texte prêt ou ''), statut, couleur, date (texte prêt), enCours }] }
 function vueAchatsListe(d){
-if(!d.achats.length) return "Vous n'avez pas encore passé de commande.";
-return d.achats.map(c=>`<div class="ligne" style="cursor:pointer" data-action="achatDetail" data-arg="${esc(c.id)}"><div style="flex:1"><div class="name">${esc(c.produit)} × ${esc(c.quantite)}</div><div style="font-size:12px;color:#6B6254">${esc(c.date)}</div></div><span style="font-size:12px;font-weight:bold;color:${c.couleur}">${esc(c.statut)}</span><span style="margin-left:6px">›</span></div>`).join('');
+const ligne=c=>`<div class="cmd-ligne" data-action="achatDetail" data-arg="${esc(c.id)}"><div class="cmd-photo" style="background:${c.fond}"></div><div class="cmd-corps"><div class="cmd-haut"><div class="name">${esc(c.produit)} × ${esc(c.quantite)}</div><span class="cmd-statut" style="color:${c.couleur}">${esc(c.statut)}</span></div>${c.vendeur?`<div class="cmd-client">${esc(c.vendeur)}</div>`:''}${c.total?`<div class="cmd-prix">${esc(c.total)}</div>`:''}<div class="cmd-date">${esc(c.date)}</div></div><span class="cmd-fleche">›</span></div>`;
+const bloc=(titre,items)=>items.length?`<div class="titre-section">${titre} (${items.length})</div><div class="liste cmd-bloc">${items.map(ligne).join('')}</div>`:'';
+return bloc('En cours',d.achats.filter(c=>c.enCours))+bloc('Livrés ou annulés',d.achats.filter(c=>!c.enCours));
 }
 
 function vueAchatsErreur(){
