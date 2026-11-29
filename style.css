@@ -624,7 +624,20 @@ body.sombre .nio-boutique .nio-resume{color:#9DB5A5}
 /* Bouton à droite de l'en-tête (« + Ajouter », « Modifier ») */
 .mp-entete-btn{height:36px;padding:0 14px;border-radius:10px;border:1.5px solid #0E6B47;background:#fff;color:#0E6B47;font-size:14px;font-weight:bold;margin:0;width:auto;flex-shrink:0}
 body.sombre .mp-entete-btn{background:transparent;border-color:#3BBF4B;color:#3BBF4B}
-.mp-barre-rech{display:flex;align-items:center;gap:8px;margin:4px 0 14px}
+/* La barre de recherche de Mes produits reste fixe en haut (sous l'en-tête, qui mesure 70 px) */
+.mp-barre-rech{display:flex;align-items:center;gap:8px;position:sticky;top:70px;z-index:14;background:#FBF7EE;margin:0 -20px 10px;padding:6px 20px 8px}
+body.sombre .mp-barre-rech{background:#07130C}
+/* Un seul bouton à la fois : Rechercher pendant la saisie, Filtre au repos */
+#mesproduits.saisie #mp-btn-filtre{display:none}
+#mesproduits:not(.saisie) #mp-btn-go{display:none}
+/* Fenêtre « Filtrer » de Mes produits */
+#mpf-fond{position:fixed;inset:0;z-index:1002;background:rgba(30,26,20,.45);display:none;align-items:flex-end;justify-content:center}
+#mpf-boite{width:100%;max-width:430px;max-height:88vh;overflow-y:auto;background:#FBF7EE;border-radius:24px 24px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -12px 40px rgba(30,26,20,.25)}
+#mpf-entete{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+#mpf-titre{font-size:18px;font-weight:bold;color:#1E1A14}
+body.sombre #mpf-fond{background:rgba(0,0,0,.6)}
+body.sombre #mpf-boite{background:#07130C;box-shadow:0 -12px 40px rgba(0,0,0,.6)}
+body.sombre #mpf-titre{color:#EAF3EC}
 #mp-recherche{margin:0;flex:1;min-width:0}
 .btn2.danger{color:#B4291A;border-color:#B4291A}
 .page select{width:100%;height:48px;padding:0 12px;border:1px solid #E6DECB;border-radius:12px;background:#fff;color:#1E1A14;font-family:sans-serif}

@@ -41,7 +41,17 @@ champMesProduits.addEventListener('keydown',e=>{if(e.key==='Enter') lancerRecher
 function lancerRechercheMesProduits(){
 dessinerMesProduits();
 champMesProduits.blur();
+pageMesProduits.classList.remove('saisie');
 }
+
+// Pendant la saisie c'est le bouton Rechercher ; au repos (clavier fermé) il devient le bouton Filtre
+const pageMesProduits=document.getElementById('mesproduits');
+champMesProduits.addEventListener('focus',()=>pageMesProduits.classList.add('saisie'));
+champMesProduits.addEventListener('blur',()=>setTimeout(()=>{
+if(document.activeElement!==champMesProduits) pageMesProduits.classList.remove('saisie');
+},200));
+// toucher le bouton Rechercher ne doit pas faire perdre le focus avant que le clic soit pris en compte
+document.getElementById('mp-btn-go').addEventListener('mousedown',e=>e.preventDefault());
 
 // Le produit (à moi) d'après son numéro, ou null avec un message
 async function monProduitOuErreur(id,verbe){
@@ -271,4 +281,94 @@ mpEnCours=false;
 bouton.disabled=false;
 bouton.textContent='Enregistrer';
 }
+}
+
+// ---------- Filtre de « Mes produits » (trier, affichage) ----------
+const MP_FILTRES_DEFAUT={tri:'recent',statut:'tous'};
+let mpFiltres=Object.assign({},MP_FILTRES_DEFAUT);
+const MP_TRIS=[{valeur:'recent',nom:'Plus récents d\'abord'},{valeur:'ancien',nom:'Plus anciens d\'abord'},{valeur:'az',nom:'Nom : A à Z'},{valeur:'za',nom:'Nom : Z à A'},{valeur:'prix-desc',nom:'Plus chers d\'abord'},{valeur:'prix-asc',nom:'Moins chers d\'abord'}];
+const MP_STATUTS=[{valeur:'tous',nom:'Tous'},{valeur:'actifs',nom:'Visibles'},{valeur:'inactifs',nom:'Désactivés'}];
+
+function mpFiltresActifs(){
+return mpFiltres.tri!=='recent'||mpFiltres.statut!=='tous';
+}
+
+// Appelée par dessinerMesProduits (app.js)
+function passeFiltresMesProduits(l){
+if(mpFiltres.statut==='actifs') return l.actif!==false;
+if(mpFiltres.statut==='inactifs') return l.actif===false;
+return true;
+}
+
+// Trie la liste en place (le tri est stable : à égalité, l'ordre d'origine reste)
+function trierMesProduits(liste){
+const t=mpFiltres.tri;
+const date=l=>{const d=Date.parse(l.date||'');return Number.isFinite(d)?d:0;};
+const nom=(a,b)=>String(a.nom).localeCompare(String(b.nom),'fr',{sensitivity:'base'});
+if(t==='recent') liste.sort((a,b)=>date(b)-date(a));
+else if(t==='ancien') liste.sort((a,b)=>date(a)-date(b));
+else if(t==='az') liste.sort(nom);
+else if(t==='za') liste.sort((a,b)=>nom(b,a));
+else if(t==='prix-desc') liste.sort((a,b)=>prixNombre(b.prix)-prixNombre(a.prix));
+else if(t==='prix-asc') liste.sort((a,b)=>prixNombre(a.prix)-prixNombre(b.prix));
+}
+
+function majBoutonFiltreMes(){
+const b=document.getElementById('mp-btn-filtre');
+if(b) b.classList.toggle('actif',mpFiltresActifs());
+}
+
+function creerFenetreFiltresMes(){
+let fond=document.getElementById('mpf-fond');
+if(fond) return fond;
+fond=document.createElement('div');
+fond.id='mpf-fond';
+fond.onclick=e=>{if(e.target.id==='mpf-fond') fermerFiltresMes();};
+document.body.appendChild(fond);
+return fond;
+}
+
+function ouvrirFiltresMes(){
+const fond=creerFenetreFiltresMes();
+fond.innerHTML=vueFiltreMesProduits({
+tris:MP_TRIS.map(t=>({valeur:t.valeur,nom:t.nom,actif:t.valeur===mpFiltres.tri})),
+statuts:MP_STATUTS.map(t=>({valeur:t.valeur,nom:t.nom,actif:t.valeur===mpFiltres.statut}))
+});
+fond.style.display='flex';
+}
+
+function fermerFiltresMes(){
+const fond=document.getElementById('mpf-fond');
+if(fond) fond.style.display='none';
+}
+
+// Une puce choisie (arg = « groupe|valeur ») : une seule active par groupe
+function choisirFiltreMes(arg){
+const k=String(arg).indexOf('|');
+const groupe=String(arg).slice(0,k);
+const valeur=String(arg).slice(k+1);
+const zone=document.getElementById('mpf-'+groupe);
+if(!zone) return;
+zone.querySelectorAll('.filtre').forEach(b=>b.classList.toggle('on',b.getAttribute('data-valeur')===valeur));
+}
+
+function valeurChoisieMes(groupe,defaut){
+const b=document.querySelector('#mpf-'+groupe+' .filtre.on');
+return b?b.getAttribute('data-valeur'):defaut;
+}
+
+function appliquerFiltresMes(){
+mpFiltres={tri:valeurChoisieMes('tri','recent'),statut:valeurChoisieMes('statut','tous')};
+fermerFiltresMes();
+majBoutonFiltreMes();
+dessinerMesProduits();
+window.scrollTo(0,0);
+}
+
+function reinitialiserFiltresMes(){
+mpFiltres=Object.assign({},MP_FILTRES_DEFAUT);
+fermerFiltresMes();
+majBoutonFiltreMes();
+dessinerMesProduits();
+window.scrollTo(0,0);
 }

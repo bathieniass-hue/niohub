@@ -53,3 +53,13 @@ return `<div class="ap-case" style="background:${fondPhotoAjout(f)}"><button typ
 ?`<button type="button" class="ap-case ap-plus" aria-label="Ajouter des photos" data-action="ouvrir" data-arg="mp-photo">+</button>`
 :'');
 }
+
+// Fenêtre « Filtrer » de Mes produits (le fond sombre est créé par mon-produit.js).
+// d = { tris:[{valeur,nom,actif}], statuts:[{valeur,nom,actif}] }
+function vueFiltreMesProduits(d){
+const puces=(groupe,l)=>l.map(x=>`<button type="button" class="filtre tout${x.actif?' on':''}" data-valeur="${esc(x.valeur)}" data-action="filtreMesChoix" data-arg="${groupe}|${esc(x.valeur)}">${esc(x.nom)}</button>`).join('');
+return `<div id="mpf-boite"><div id="mpf-entete"><span id="mpf-titre">Filtrer</span><button type="button" class="retour" data-action="filtreMesFermer" aria-label="Fermer">✕</button></div>
+<div class="titre-section">Trier par</div><div class="rch-chips" id="mpf-tri">${puces('tri',d.tris)}</div>
+<div class="titre-section">Affichage</div><div class="rch-chips" id="mpf-statut">${puces('statut',d.statuts)}</div>
+<div class="filtre-actions"><button type="button" class="btn2" data-action="filtreMesReinit">Réinitialiser</button><button type="button" class="btn" data-action="filtreMesAppliquer">Appliquer</button></div></div>`;
+}
