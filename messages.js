@@ -33,13 +33,29 @@ p.className='page';
 p.style.display='none';
 p.innerHTML=vueChatPage();
 document.body.appendChild(p);
-document.getElementById('chat-texte').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();envoyerChat();}});
+const champ=document.getElementById('chat-texte');
+// Sur ordinateur, Entrée envoie (Maj+Entrée = nouvelle ligne) ; sur téléphone, Entrée fait un retour à la ligne
+champ.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&window.matchMedia&&matchMedia('(pointer:fine)').matches){e.preventDefault();envoyerChat();}});
+champ.addEventListener('input',ajusterChampChat);
 // Garde le clavier ouvert quand on touche « Envoyer »
 document.getElementById('chat-envoyer').addEventListener('pointerdown',e=>e.preventDefault());
 }
 }
 
 creerPagesMessagerie();
+
+// Le champ d'écriture grandit avec le texte, jusqu'à une hauteur maximale ; au-delà, on fait défiler dedans
+const HAUTEUR_MAX_SAISIE=140;
+function ajusterChampChat(){
+const champ=document.getElementById('chat-texte');
+if(!champ) return;
+const proche=window.innerHeight+window.scrollY>=document.body.scrollHeight-140;
+champ.style.height='auto';
+champ.style.height=Math.min(champ.scrollHeight+2,HAUTEUR_MAX_SAISIE)+'px';
+const zone=champ.closest('.chat-saisie');
+if(zone) document.documentElement.style.setProperty('--saisie-h',zone.offsetHeight+'px');
+if(proche) window.scrollTo(0,document.body.scrollHeight);
+}
 
 // Le clavier ne doit pas cacher la zone de saisie (iPhone surtout)
 function majClavier(){
@@ -185,6 +201,7 @@ if(!distants.length) await chargerProduits();
 const r=await Donnees.messages.toutes(s);
 if(!r.ok) throw new Error(r.status);
 const lignesMsg=await r.json();
+signalerMessagesRecus(s,lignesMsg);
 if(lignesMsg.some(m=>m.vendeur_id===s.user_id)) await chargerContactsAcheteurs(s);
 conversations=grouperConversations(lignesMsg,s.user_id);
 afficherBadge(conversations.reduce((t,c)=>t+c.nonLus,0));
@@ -237,6 +254,7 @@ document.getElementById('chat-fil').innerHTML=vueChatVide('Chargement…');
 document.getElementById('chat-erreur').textContent='';
 document.getElementById('chat-texte').value='';
 montrer('chat');
+ajusterChampChat();
 await chargerChat(true);
 clearInterval(chatTimer);
 chatTimer=setInterval(()=>{
@@ -299,7 +317,7 @@ recus.forEach(m=>{parId.set(m.id,m);});
 chatLignes=[...parId.values()].sort((x,y)=>String(x.created_at).localeCompare(String(y.created_at)));
 }
 const lignes=chatLignes;
-const sig=lignes.map(m=>m.id+':'+m.lu+':'+(m.supprime?1:0)).join(',');
+const sig=lignes.map(m=>m.id+':'+m.lu+':'+(m.distribue?1:0)+':'+(m.supprime?1:0)).join(',');
 if(initial||sig!==chatSignature){
 chatSignature=sig;
 recomposerChat(initial);
@@ -330,11 +348,36 @@ async function marquerLus(s,c,lignes){
 try{
 const r=await Donnees.messages.marquerLus(s,filtreConversation(c));
 if(r.ok){
-lignes.forEach(m=>{if(m.expediteur_id!==s.user_id) m.lu=true;});
-chatSignature=lignes.map(m=>m.id+':'+m.lu+':'+(m.supprime?1:0)).join(',');
+lignes.forEach(m=>{if(m.expediteur_id!==s.user_id){m.lu=true;m.distribue=true;}});
+chatSignature=lignes.map(m=>m.id+':'+m.lu+':'+(m.distribue?1:0)+':'+(m.supprime?1:0)).join(',');
 majNonLus();
 }
 }catch(e){}
+}
+
+// Coches d'un de mes messages : en attente, envoyé, distribué (arrivé sur son téléphone) ou lu
+function etatMessage(m){
+if(m._attente) return 'attente';
+if(m.lu) return 'lu';
+if(m.distribue) return 'distribue';
+return 'envoye';
+}
+
+// Prévient les expéditeurs que leurs messages sont bien arrivés ici (une seule fois par message)
+const idsDistribues=new Set();
+let distributionImpossible=false;   // la colonne « distribue » n'existe pas encore : on arrête d'essayer
+async function signalerMessagesRecus(s,lignes){
+if(distributionImpossible||!s||!s.user_id) return;
+const ids=(lignes||[]).filter(m=>m&&m.id&&m.expediteur_id!==s.user_id&&!m.distribue&&!idsDistribues.has(m.id)).map(m=>m.id);
+if(!ids.length) return;
+ids.forEach(id=>idsDistribues.add(id));
+try{
+const r=await Donnees.messages.marquerDistribues(s,ids);
+if(!r.ok){
+ids.forEach(id=>idsDistribues.delete(id));
+if(r.status===400||r.status===404) distributionImpossible=true;
+}
+}catch(e){ids.forEach(id=>idsDistribues.delete(id));}
 }
 
 function dessinerFil(descendre){
@@ -357,7 +400,7 @@ const cle=m._attente?String(m.id).replace('attente-',''):String(m.id);
 if(m.supprime){
 lignes.push({type:'supprime',miens:miens,heure:heureMsg(m.created_at)});
 }else{
-lignes.push({type:'bulle',miens:miens,attente:!!m._attente,actionnable:miens,mid:cle,texte:typoFr(esc(m.texte)),heure:m._attente?(navigator.onLine?'Envoi…':'En attente de connexion'):heureMsg(m.created_at)});
+lignes.push({type:'bulle',miens:miens,attente:!!m._attente,actionnable:miens,mid:cle,texte:typoFr(esc(m.texte)),heure:heureMsg(m.created_at),etat:miens?etatMessage(m):''});
 }
 });
 if(!chatMessages.length){
@@ -385,6 +428,7 @@ chatMoi=s.user_id;
 }
 const session=lireSession()||{};
 champ.value='';
+ajusterChampChat();
 fileMessages.push({cle:Date.now()+'-'+Math.random().toString(36).slice(2,7),texte:texte,created_at:new Date().toISOString(),expediteur_id:chatMoi,expediteur:session.nom||'Client',produit_id:c.produitId,produit:c.produitNom||'',vendeur_id:c.vendeurId,acheteur_id:c.acheteurId});
 sauverFile();
 recomposerChat(true);
@@ -479,7 +523,9 @@ const envoyer=(topic,event,payload,ref)=>{try{ws.send(JSON.stringify({topic:topi
 ws.onopen=()=>{
 envoyer('realtime:niohub-messages','phx_join',{config:{broadcast:{ack:false,self:false},presence:{key:''},postgres_changes:[
 {event:'INSERT',schema:'public',table:'messages',filter:'acheteur_id=eq.'+s.user_id},
-{event:'INSERT',schema:'public',table:'messages',filter:'vendeur_id=eq.'+s.user_id}
+{event:'INSERT',schema:'public',table:'messages',filter:'vendeur_id=eq.'+s.user_id},
+{event:'UPDATE',schema:'public',table:'messages',filter:'acheteur_id=eq.'+s.user_id},
+{event:'UPDATE',schema:'public',table:'messages',filter:'vendeur_id=eq.'+s.user_id}
 ]},access_token:s.access_token},1);
 clearInterval(rtHb);
 rtHb=setInterval(()=>envoyer('phoenix','heartbeat',{},'hb'),25000);

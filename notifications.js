@@ -80,7 +80,10 @@ notifPret=true;
 if(notifSysActive()&&pushPossible()&&!pushServeurActif()&&Date.now()-notifDernierAbonnement>60000){notifDernierAbonnement=Date.now();abonnerPush().catch(()=>{});}
 try{
 const r=await Donnees.messages.nonLusDetail(s,uid);
-if(r.ok) brutNotif.messages=await r.json();
+if(r.ok){
+brutNotif.messages=await r.json();
+if(typeof signalerMessagesRecus==='function') signalerMessagesRecus(s,brutNotif.messages.map(m=>({id:m.id,expediteur_id:m.expediteur_id})));
+}
 }catch(e){}
 try{
 const r=await Donnees.support.reponsesNonLues(s,uid);

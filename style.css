@@ -585,10 +585,25 @@ body.sombre .nio-boutique .nio-resume{color:#9DB5A5}
 .chat-saisie{position:fixed;left:50%;transform:translateX(-50%);bottom:var(--clavier,0px);width:100%;max-width:430px;background:#FBF7EE;border-top:1px solid #E6DECB;padding:12px 16px calc(12px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:10px;align-items:center;z-index:40}
 .chat-saisie .chat-erreur{flex:0 0 100%;color:#B4291A;font-size:13px}
 .chat-saisie .chat-erreur:empty{display:none}
-#chat .chat-saisie input{flex:1;min-width:0;width:auto;height:52px;border-radius:26px;border:1px solid #E6DECB;background:#fff;padding:0 18px;font-size:16px}
+#chat .chat-saisie{align-items:flex-end}
+#chat .chat-saisie textarea{display:block;flex:1;min-width:0;width:auto;box-sizing:border-box;height:52px;min-height:52px;max-height:140px;border-radius:26px;border:1px solid #E6DECB;background:#fff;color:#1E1A14;padding:14px 18px;font-size:16px;line-height:22px;font-family:inherit;resize:none;overflow-y:auto}
+#chat .chat-saisie textarea:focus{outline:none;border-color:#0E6B47}
+#chat{padding-bottom:calc(var(--saisie-h,76px) + 44px)}
 .chat-envoyer{width:52px;height:52px;border-radius:26px;border:0;background:#0E6B47;display:flex;align-items:center;justify-content:center;flex-shrink:0;padding:0}
 .chat-envoyer svg{width:24px;height:24px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .chat-envoyer:disabled{opacity:.5}
+body.sombre #chat .chat-saisie textarea{background:#0F2418;border-color:#24472F;color:#EAF3EC}
+body.sombre #chat .chat-saisie textarea:focus{border-color:#3BBF4B}
+body.sombre #chat .chat-saisie textarea::placeholder{color:#6F8A78}
+/* Bulles façon WhatsApp : la bulle s'adapte au texte, l'heure et les coches sont en bas à droite */
+#chat .bulle{width:fit-content;min-width:64px;max-width:82%;padding:8px 12px 7px;margin:4px 0;border-radius:18px;line-height:1.35}
+#chat .bulle:after{content:"";display:block;clear:both}
+#chat .bulle .bulle-txt{overflow-wrap:anywhere}
+#chat .bulle .bulle-meta{float:right;display:inline-flex;align-items:center;gap:3px;margin:9px 0 -3px 12px;font-size:11px;line-height:1;white-space:nowrap;font-style:normal;-webkit-user-select:none;user-select:none}
+#chat .bulle .bulle-heure{opacity:.75}
+#chat .bulle .coches{width:17px;height:17px;flex-shrink:0;opacity:.75}
+#chat .bulle .coches.lu{color:#53BDEB;opacity:1}
+#chat .bulle.supprime{padding-bottom:6px}
 
 /* ===== Mes produits : cartes, consultation, modification ===== */
 .mp-liste{color:#6B6254;font-size:14px}
