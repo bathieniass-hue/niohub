@@ -1,5 +1,5 @@
-// Mes achats : logique seulement (chargement, annulation, avis, contact vendeur).
-// L'affichage : ecran-achats.js (vueAchats…). Les clics : ecran-liaisons.js (actions achatDetail, achatsListe, retourAchats, avisAchat, annulerAchat).
+// Mes achats : logique seulement (chargement, recherche, annulation, avis, contact vendeur).
+// L'affichage : ecran-achats.js (vueAchats…). Les clics : ecran-liaisons.js (actions achatDetail, achatsRecherche, achatsListe, retourAchats, avisAchat, annulerAchat).
 const PAGE_ACHATS='achats-page';
 const PAGE_ACHAT_DETAIL='achats-detail';
 let achatsCache=[];
@@ -30,6 +30,7 @@ function afficherPageAchats(id){
 }
 
 function retourListeAchats(){
+  dessinerListeAchats(); // le statut affiché est à jour (annulation faite depuis le détail)
   afficherPageAchats(PAGE_ACHATS);
 }
 
@@ -54,18 +55,59 @@ async function voirAchats(){
   if(!s||!s.user_id){bandeau('Connectez-vous dans Profil.');montrer('profil');return;}
   const p=pageAchats(PAGE_ACHATS);
   p.innerHTML=vueAchats();
+  installerRechercheAchats();
   afficherPageAchats(PAGE_ACHATS);
   try{
     const r=await Donnees.commandes.deAcheteur(s);
     if(!r.ok) throw new Error(r.status);
     achatsCache=await r.json();
-    document.getElementById('liste-achats').innerHTML=vueAchatsListe({achats:achatsCache.map(c=>{
-      const st=c.statut||'À préparer';
-      return {id:c.id,produit:c.produit,quantite:c.quantite,date:new Date(c.created_at).toLocaleDateString('fr-FR'),statut:st,couleur:couleurStatut(st)};
-    })});
+    try{
+      // Les photos viennent du catalogue et les noms des boutiques du cache des boutiques : on les complète si besoin
+      if(achatsCache.some(c=>c.produit_id&&!distants.some(x=>String(x.id)===String(c.produit_id)))) await assurerCatalogueComplet();
+      if(!boutiquesCache.length) await chargerBoutiquesCache();
+    }catch(e){}
+    dessinerListeAchats();
   }catch(e){
     document.getElementById('liste-achats').innerHTML=vueAchatsErreur();
   }
+}
+
+// Dessine la liste d'après achatsCache et la recherche : au chargement, au retour du détail et pendant la frappe
+function dessinerListeAchats(){
+  const zone=document.getElementById('liste-achats');
+  if(!zone) return;
+  if(!achatsCache.length){zone.textContent='Vous n\'avez pas encore passé de commande.';return;}
+  const champ=document.getElementById('ach-recherche');
+  const q=(champ?champ.value:'').trim().toLowerCase();
+  const l=[];
+  achatsCache.forEach(c=>{
+    const st=c.statut||'À préparer';
+    const b=boutiquesCache.find(x=>x.user_id===c.vendeur_id);
+    const vendeur=b&&b.nom?b.nom:'';
+    const texte=[c.produit,vendeur,st].map(t=>String(t||'').toLowerCase()).join(' ');
+    if(q&&!texte.includes(q)) return;
+    l.push({id:c.id,fond:fondProduitCommande(c),produit:c.produit,quantite:c.quantite,vendeur:vendeur,total:c.total?Number(c.total).toLocaleString('fr-FR')+' FCFA':'',statut:st,couleur:couleurStatut(st),date:dateCommandeTexte(c),enCours:st!=='Livrée'&&st!=='Annulée'});
+  });
+  if(!l.length){zone.textContent='Aucun achat ne correspond à « '+q+' ».';return;}
+  zone.innerHTML=vueAchatsListe({achats:l});
+}
+
+// Loupe en haut à droite : ouvre ou ferme la barre de recherche des achats
+function basculerRechercheAchats(){
+  const barre=document.getElementById('ach-barre');
+  const champ=document.getElementById('ach-recherche');
+  if(!barre||!champ) return;
+  const ouvre=!barre.classList.contains('ouvert');
+  barre.classList.toggle('ouvert',ouvre);
+  if(ouvre){champ.focus();}
+  else{champ.value='';champ.blur();dessinerListeAchats();}
+}
+
+function installerRechercheAchats(){
+  const champ=document.getElementById('ach-recherche');
+  if(!champ) return;
+  champ.addEventListener('input',()=>dessinerListeAchats());
+  champ.addEventListener('keydown',e=>{if(e.key==='Enter') champ.blur();});
 }
 
 async function telephoneVendeur(commande){
