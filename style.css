@@ -594,6 +594,27 @@ body.sombre .chat-plus{color:#EAF3EC}
 /* Bouton d'envoi de la discussion : rond vert vif, flèche foncée (la page « Nous contacter » garde le sien) */
 #chat .chat-envoyer{background:#25D366}
 #chat .chat-envoyer svg{width:26px;height:26px;fill:#0B1A10;stroke:#0B1A10;stroke-width:.5;stroke-linejoin:round}
+/* Menu des trois points, fenêtre « Signaler », fiche d'un client, barre « Contact bloqué » */
+.menu-chat-fond{position:fixed;inset:0;z-index:1000}
+.menu-chat{position:absolute;top:calc(env(safe-area-inset-top,0px) + 58px);right:10px;min-width:214px;background:#fff;border:1px solid #E6DECB;border-radius:14px;box-shadow:0 10px 30px rgba(30,26,20,.28);padding:6px;transform-origin:top right;animation:confirm-entree .15s ease-out}
+.menu-chat button{display:block;width:100%;height:46px;padding:0 14px;border:0;border-radius:10px;background:none;text-align:left;font-size:15px;font-weight:600;font-family:inherit;color:#1E1A14}
+.menu-chat button.danger{color:#B4291A}
+.menu-chat button:active{background:rgba(0,0,0,.06)}
+body.sombre .menu-chat{background:#0F2418;border-color:#24472F}
+body.sombre .menu-chat button{color:#EAF3EC}
+body.sombre .menu-chat button.danger{color:#FF8A7E}
+body.sombre .menu-chat button:active{background:rgba(255,255,255,.08)}
+.motifs{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.motif{height:46px;padding:0 14px;border:1px solid #E6DECB;border-radius:12px;background:#fff;color:#1E1A14;text-align:left;font-size:15px;font-weight:600;font-family:inherit}
+body.sombre .motif{background:#0F2418;border-color:#24472F;color:#EAF3EC}
+.profil-contact{text-align:center}
+.profil-contact-avatar{width:84px;height:84px;margin:0 auto 12px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:800;color:#fff}
+.lien-bouton{display:flex;align-items:center;justify-content:center;text-decoration:none}
+.chat-bloque{display:none;flex:0 0 100%;align-items:center;justify-content:space-between;gap:12px;font-size:14px;color:#6B6254}
+.chat-bloque button{border:0;background:none;padding:8px 4px;font-size:14px;font-weight:700;font-family:inherit;color:#0E6B47}
+body.sombre .chat-bloque button{color:#3BBF4B}
+#chat.bloque .chat-bloque{display:flex}
+#chat.bloque .chat-saisie textarea,#chat.bloque .chat-saisie .chat-envoyer{display:none}
 /* Supprimer des messages : appui long = choisir ; l'en-tête devient « nombre choisi + poubelle + flèche qui annule » */
 .chat-compte,.chat-supprimer,#chat-annuler{display:none}
 .chat-compte{flex:1;min-width:0;font-size:24px;font-weight:800;color:#1E1A14}

@@ -202,8 +202,9 @@ const r=await Donnees.messages.toutes(s);
 if(!r.ok) throw new Error(r.status);
 const lignesMsg=await r.json();
 signalerMessagesRecus(s,lignesMsg);
+await chargerRestrictionsChat(s);
 if(lignesMsg.some(m=>m.vendeur_id===s.user_id)) await chargerContactsAcheteurs(s);
-conversations=grouperConversations(lignesMsg,s.user_id);
+conversations=grouperConversations(filtrerMessagesEfface(lignesMsg),s.user_id);
 afficherBadge(conversations.reduce((t,c)=>t+c.nonLus,0));
 const cible=document.getElementById('conv-corps');
 if(!cible) return;
@@ -249,6 +250,8 @@ chatSignature='';
 assurerTempsReel();
 if(ctx.vendeurId===s.user_id&&!contactsAcheteurs[ctx.acheteurId]) chargerContactsAcheteurs(s).then(()=>{if(chatCourant&&chatCourant.acheteurId===ctx.acheteurId) dessinerEnteteChat();});
 if(!boutiquesCache.length) await chargerBoutiquesCache();
+await Promise.race([chargerRestrictionsChat(s,true),new Promise(r=>setTimeout(r,1500))]);   // sans attendre trop longtemps si le réseau est lent
+majEtatBlocageChat();
 dessinerEnteteChat();
 dessinerProduitChat();
 document.getElementById('chat-fil').innerHTML=vueChatVide('Chargement…');
@@ -308,7 +311,7 @@ try{
 const incremental=!initial&&chatLignes.length>0;
 const r=await Donnees.messages.conversation(s,filtreConversation(c),incremental);
 if(!r.ok) throw new Error(r.status);
-const recus=await r.json();
+const recus=filtrerMessagesEfface(await r.json());
 if(c!==chatCourant) return; // on a changé de conversation entre-temps
 dernierChargementChat=Date.now();
 if(!incremental) chatLignes=recus;
@@ -422,6 +425,7 @@ const texte=champ.value.trim();
 if(!texte) return;
 erreur.textContent='';
 const c=chatCourant;
+if(contactBloque()){erreur.textContent='Vous avez bloqué ce contact. Débloquez-le pour lui écrire.';return;}
 if(!c.produitId){erreur.textContent='Cette discussion est trop ancienne pour recevoir une réponse ici. Utilisez les boutons Appel ou WhatsApp en haut.';return;}
 if(!chatMoi){
 const s=await sessionValide();
@@ -487,6 +491,8 @@ apresAccueil(viderFile,3000);
 
 function fermerChat(){
 annulerSelection();
+fermerMenuChat();
+fermerFeuilleChat();
 clearInterval(chatTimer);
 chatTimer=null;
 chatCourant=null;

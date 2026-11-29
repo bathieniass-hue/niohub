@@ -34,7 +34,7 @@ if(r&&(r.name==='ReferenceError'||r.name==='TypeError')) noter('Erreur : '+r.mes
 // [fonction attendue, fichier qui doit la définir]
 const ATTENDUS=[
 ['apresAccueil','app.js'],['envoyerCommande','commande.js'],['telephonesBoutique','boutique.js'],
-['lireSession','compte.js'],['heureMsg','messages.js'],['texteMoyenne','avis.js'],
+['lireSession','compte.js'],['heureMsg','messages.js'],['vueMenuChat','ecran-menu-chat.js'],['ouvrirMenuChat','menu-chat.js'],['texteMoyenne','avis.js'],
 ['changerStatut','statut.js'],['vueCommandeVendeur','ecran-statut.js'],['afficherPageAchats','achats.js'],['voirVitrine','vitrine.js'],['vueVitrine','ecran-vitrine.js'],['vueBandeau','ecran-bandeau.js'],['vueAchats','ecran-achats.js'],['vueListeCmd','ecran-liste-commandes.js'],['commandeTerminee','liste-commandes.js'],['vueRaccourcis','ecran-raccourcis.js'],['vueAvis','ecran-avis.js'],['vueParametres','ecran-parametres.js'],['vueAvisRecus','ecran-avis-recus.js'],['vueDetailsFiche','ecran-fiche-details.js'],['vueContact','ecran-contact.js'],['vueModifProfil','ecran-profil.js'],
 ['dessinerPhotoProfil','profil.js'],['themeActuel','parametres.js'],['chargerContact','contact.js'],
 ['notifUid','notifications.js'],['lireFavoris','favoris.js'],['afficherRaccourcis','raccourcis.js'],
@@ -47,7 +47,7 @@ const ATTENDUS=[
 const MODULES=[
 ['produits','donnees-produits.js'],['boutiques','donnees-boutiques.js'],['reglages','donnees-boutiques.js'],
 ['commandes','donnees-commandes.js'],['avis','donnees-avis.js'],['profils','donnees-profils.js'],
-['messages','donnees-messages.js'],['support','donnees-support.js'],['notifications','donnees-notifications.js'],
+['messages','donnees-messages.js'],['contacts','donnees-contacts.js'],['support','donnees-support.js'],['notifications','donnees-notifications.js'],
 ['push','donnees-notifications.js'],['photos','donnees-photos.js'],['auth','donnees-auth.js']
 ];
 function controler(){
