@@ -626,7 +626,7 @@ body.sombre .chat-supprimer{color:#FF8A7E}
 #chat.selection #chat-annuler{display:block}
 #chat.selection .chat-compte{display:block}
 #chat.selection .chat-supprimer{display:flex}
-#chat .bulle.choisie{box-shadow:0 0 0 100vmax rgba(37,211,102,.22);clip-path:inset(-4px -100vmax)}
+#chat .bulle.choisie{box-shadow:0 0 0 100vmax rgba(37,211,102,.22);clip-path:inset(-2px -100vmax)}
 /* Mes messages : l'appui long les choisit, pas de sélection de texte */
 #chat .bulle.touchable{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 body.sombre #chat .chat-saisie textarea{background:#0F2418;border-color:#24472F;color:#EAF3EC}

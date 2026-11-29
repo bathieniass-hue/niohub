@@ -600,13 +600,29 @@ Array.from(selectionChat.keys()).forEach(mid=>{if(!presents.has(mid)) selectionC
 majSelectionChat();
 }
 
+// Le message visé par un toucher : toute la ligne compte, pas seulement la bulle.
+// Toucher à côté d'un de mes messages, sur la même ligne, revient à toucher le message.
+function bulleVisee(e){
+const t=e.target;
+if(!t||!t.closest) return null;
+if(!t.closest('#chat-fil')&&t.id!=='chat') return null;   // pas l'en-tête, ni la zone d'écriture
+if(t.closest('.bulle:not(.touchable)')) return null;      // le message de l'autre personne n'est pas à moi
+const y=e.clientY;
+const bulles=document.querySelectorAll('#chat-fil .bulle.touchable');
+for(let i=0;i<bulles.length;i++){
+const r=bulles[i].getBoundingClientRect();
+if(y>=r.top-2&&y<=r.bottom+2) return bulles[i];
+}
+return null;
+}
+
 (function(){
 let minuteur=null,depart=null;
 function annuler(){clearTimeout(minuteur);minuteur=null;depart=null;}
 document.addEventListener('pointerdown',function(e){
 if(e.pointerType==='mouse'&&e.button!==0) return;
 annuler();
-const bulle=e.target&&e.target.closest?e.target.closest('#chat-fil .bulle.touchable'):null;
+const bulle=bulleVisee(e);
 if(!bulle) return;
 depart={x:e.clientX,y:e.clientY};
 minuteur=setTimeout(function(){
@@ -624,12 +640,12 @@ if(depart&&(Math.abs(e.clientX-depart.x)>10||Math.abs(e.clientY-depart.y)>10)) a
 document.addEventListener('pointerup',annuler);
 document.addEventListener('pointercancel',annuler);
 document.addEventListener('contextmenu',function(e){
-if(e.target.closest&&e.target.closest('.bulle.touchable')) e.preventDefault();
+if(bulleVisee(e)) e.preventDefault();
 });
 // En sélection : toucher un de mes messages le choisit ou le retire (le dernier retiré ferme la sélection)
 document.addEventListener('click',function(e){
 if(!selectionChat.size||ignorerClicChat) return;
-const bulle=e.target&&e.target.closest?e.target.closest('#chat-fil .bulle.touchable'):null;
+const bulle=bulleVisee(e);
 if(bulle) basculerSelectionMessage(bulle);
 });
 })();
