@@ -17,12 +17,16 @@ function vueAchatsErreur(){
 return 'Erreur de chargement. Vérifiez votre connexion. <button class="auth-lien" style="width:auto;margin:0 0 0 6px" data-action="achats">Réessayer</button>';
 }
 
-// d = { id, lignes:[{k, v, couleur}], peutAvis, peutAnnuler }
+// Détail d'un achat : photo (petite) suivie des informations, rangées par blocs (comme le détail d'une commande).
+// d = { id, fond (valeur CSS prête), produit, quantite, total, statut, couleur, boutique, adresse, paiement,
+//       commande (date prête), fin (« Livrée le … » / « Annulée le … » ou ''), peutAvis, peutAnnuler }
 function vueAchatDetail(d){
-const lignes=d.lignes.map(l=>`<div style="padding:8px 0;border-bottom:1px solid #EDE5D3"><div style="font-size:12px;color:#6B6254">${esc(l.k)}</div><div style="font-size:15px;font-weight:bold;color:${l.couleur||'#1E1A14'}">${esc(l.v)}</div></div>`).join('');
-return `<header><button class="retour" data-action="achatsListe">←</button><span style="font-weight:bold;font-size:18px">Achat</span><span></span></header>
-<div class="liste" style="margin-top:0">${lignes}</div>
-<div style="font-size:12px;color:#6B6254;margin-top:8px">Le paiement se règle directement avec le vendeur, à la livraison ou par Wave / Orange Money.</div>
+const ligne=(lib,val)=>`<div class="cmd-det-ligne"><span class="cmd-det-lib">${esc(lib)}</span><span class="cmd-det-val">${esc(val)}</span></div>`;
+return `<header><button class="retour" data-action="achatsListe">←</button><span style="font-weight:bold;font-size:20px">Achat</span><span></span></header>
+<div class="cmd-det-tete"><div class="cmd-det-photo" style="background:${d.fond}"></div><div class="cmd-det-resume"><div class="name">${esc(d.produit)}</div><div class="cmd-det-qte">Quantité : ${esc(d.quantite)}</div><div class="price">${esc(d.total)}</div><span class="cmd-det-badge" style="color:${d.couleur};border-color:${d.couleur}">${esc(d.statut)}</span></div></div>
+<div class="cmd-det-bloc"><div class="cmd-det-titre">Boutique</div>${ligne('Nom',d.boutique)}</div>
+<div class="cmd-det-bloc"><div class="cmd-det-titre">Commande</div>${ligne('Paiement',d.paiement)}${ligne('Livraison',d.adresse)}${ligne('Passée le',d.commande)}${d.fin?ligne('Fin',d.fin):''}</div>
+<div style="font-size:12px;color:#6B6254">Le paiement se règle directement avec le vendeur, à la livraison ou par Wave / Orange Money.</div>
 <a id="ach-wa" class="btn2" style="display:block;text-align:center;text-decoration:none;line-height:52px;margin-top:14px" href="#" target="_blank" rel="noopener">Contacter le vendeur</a>
 ${d.peutAvis?`<button class="btn" style="margin-top:12px" data-action="avisAchat" data-arg="${esc(d.id)}">Donner un avis</button>`:''}
 ${d.peutAnnuler?`<button class="btn2" style="margin-top:12px;color:#B4291A;border-color:#B4291A" data-action="annulerAchat" data-arg="${esc(d.id)}">Annuler cet achat</button><div style="font-size:12px;color:#6B6254;margin-top:6px">Vous pouvez annuler tant que le vendeur n'a pas expédié la commande.</div>`:''}`;

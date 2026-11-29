@@ -161,17 +161,25 @@ function voirAchatDetail(id){
   if(!c) return;
   const st=c.statut||'À préparer';
   const total=c.total?Number(c.total).toLocaleString('fr-FR')+' FCFA':'Non indiqué';
-  const lignes=[
-    ['Produit',c.produit],
-    ['Quantité',String(c.quantite)],
-    ['Total',total],
-    ['Paiement',c.paiement||'Non indiqué'],
-    ['Adresse de livraison',c.adresse||'Non indiquée'],
-    ['Statut',st],
-    ['Date',new Date(c.created_at).toLocaleString('fr-FR')]
-  ].map(([k,v])=>({k:k,v:v,couleur:k==='Statut'?couleurStatut(st):''}));
+  const boutique=boutiquesCache.find(x=>x.user_id===c.vendeur_id);
+  const fini=commandeTerminee(st);
   const p=pageAchats(PAGE_ACHAT_DETAIL);
-  p.innerHTML=vueAchatDetail({id:c.id,lignes:lignes,peutAvis:st==='Livrée',peutAnnuler:st==='À préparer'});
+  p.innerHTML=vueAchatDetail({
+    id:c.id,
+    fond:fondProduitCommande(c),
+    produit:c.produit,
+    quantite:String(c.quantite),
+    total:total,
+    statut:st,
+    couleur:couleurStatut(st),
+    boutique:(boutique&&boutique.nom)||'Non indiquée',
+    adresse:c.adresse||'Non indiquée',
+    paiement:c.paiement||'Non indiqué',
+    commande:dateLongue(c.created_at),
+    fin:(fini&&c.updated_at)?(st==='Livrée'?'Livrée le ':'Annulée le ')+dateLongue(c.updated_at):'',
+    peutAvis:st==='Livrée',
+    peutAnnuler:st==='À préparer'
+  });
   afficherPageAchats(PAGE_ACHAT_DETAIL);
   telephoneVendeur(c).then(t=>vueContactVendeur(t?lienWhatsapp(t):''));
 }

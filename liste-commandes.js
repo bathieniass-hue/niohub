@@ -29,9 +29,17 @@ function pucesPourFiltre(cle){
 return PUCES_CMD.map(p=>({cle:p.cle,libelle:p.libelle,actif:p.cle===cle}));
 }
 
-// Change seulement la puce allumée (la rangée garde sa position de défilement)
+// Change seulement la puce allumée (la rangée garde sa position), puis la fait glisser doucement vers le milieu
 function marquerPuce(idZone,cle){
-document.querySelectorAll('#'+idZone+' .cmd-puce').forEach(b=>b.classList.toggle('on',b.getAttribute('data-arg')===cle));
+const zone=document.getElementById(idZone);
+if(!zone) return;
+let choisie=null;
+zone.querySelectorAll('.cmd-puce').forEach(b=>{
+const on=b.getAttribute('data-arg')===cle;
+b.classList.toggle('on',on);
+if(on) choisie=b;
+});
+if(choisie) zone.scrollTo({left:choisie.offsetLeft-(zone.clientWidth-choisie.offsetWidth)/2,behavior:'smooth'});
 }
 
 // ---------- balayage vers la gauche (poubelle) et appui long ----------
