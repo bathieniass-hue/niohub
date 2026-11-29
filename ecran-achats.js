@@ -2,17 +2,15 @@
 // Reçoivent des données déjà prêtes (voir achats.js). Les boutons déclarent leur intention avec
 // data-action (voir ecran-liaisons.js).
 
-// Cadre de la liste : en-tête avec la loupe à droite, barre de recherche cachée (ouverte par la loupe), zone « Chargement… »
+// Cadre de la liste : en-tête avec la loupe à droite, zone fixe (barre de recherche cachée ouverte par la loupe + puces de filtre), zone « Chargement… »
 function vueAchats(){
-return '<header><button class="retour" data-action="retourAchats">←</button><span style="font-weight:bold;font-size:20px">Mes achats</span><button type="button" class="rch-btn rch-btn-filtre cmd-loupe" data-action="achatsRecherche" aria-label="Rechercher un achat"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button></header><div id="ach-barre" class="cmd-barre"><input id="ach-recherche" type="search" enterkeyhint="search" placeholder="Rechercher un achat" autocomplete="off"><button type="button" class="rch-btn rch-btn-filtre" data-action="achatsRecherche" aria-label="Fermer la recherche">✕</button></div><div id="liste-achats" class="cmd-liste">Chargement…</div>';
+return '<header><button class="retour" data-action="retourAchats">←</button><span style="font-weight:bold;font-size:20px">Mes achats</span><button type="button" class="rch-btn rch-btn-filtre cmd-loupe" data-action="achatsRecherche" aria-label="Rechercher un achat"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button></header><div class="cmd-fixe"><div id="ach-barre" class="cmd-barre"><input id="ach-recherche" type="search" enterkeyhint="search" placeholder="Rechercher un achat" autocomplete="off"><button type="button" class="rch-btn rch-btn-filtre" data-action="achatsRecherche" aria-label="Fermer la recherche">✕</button></div><div id="ach-puces" class="cmd-puces"></div></div><div id="liste-achats" class="cmd-liste">Chargement…</div>';
 }
 
-// Liste des achats en deux blocs : en cours, puis livrés ou annulés.
+// Liste des achats en deux blocs (voir vueListeCmd dans ecran-liste-commandes.js).
 // d = { achats:[{ id, fond (valeur CSS prête), produit, quantite, vendeur, total (texte prêt ou ''), statut, couleur, date (texte prêt), enCours }] }
 function vueAchatsListe(d){
-const ligne=c=>`<div class="cmd-ligne" data-action="achatDetail" data-arg="${esc(c.id)}"><div class="cmd-photo" style="background:${c.fond}"></div><div class="cmd-corps"><div class="cmd-haut"><div class="name">${esc(c.produit)} × ${esc(c.quantite)}</div><span class="cmd-statut" style="color:${c.couleur}">${esc(c.statut)}</span></div>${c.vendeur?`<div class="cmd-client">${esc(c.vendeur)}</div>`:''}${c.total?`<div class="cmd-prix">${esc(c.total)}</div>`:''}<div class="cmd-date">${esc(c.date)}</div></div><span class="cmd-fleche">›</span></div>`;
-const bloc=(titre,items)=>items.length?`<div class="titre-section">${titre} (${items.length})</div><div class="liste cmd-bloc">${items.map(ligne).join('')}</div>`:'';
-return bloc('En cours',d.achats.filter(c=>c.enCours))+bloc('Livrés ou annulés',d.achats.filter(c=>!c.enCours));
+return vueListeCmd({ouvrir:'achatDetail',supprimer:'supprimerAchat',titreFini:'Livrés ou annulés',items:d.achats.map(c=>Object.assign({},c,{arg:c.id,second:c.vendeur}))});
 }
 
 function vueAchatsErreur(){

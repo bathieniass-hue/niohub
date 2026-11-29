@@ -4,6 +4,7 @@ const PAGE_ACHATS='achats-page';
 const PAGE_ACHAT_DETAIL='achats-detail';
 let achatsCache=[];
 let origineAchats='accueil';
+let filtreAchats='tout';
 
 const montrerAvantAchats=montrer;
 montrer=function(vue){
@@ -56,11 +57,13 @@ async function voirAchats(){
   const p=pageAchats(PAGE_ACHATS);
   p.innerHTML=vueAchats();
   installerRechercheAchats();
+  filtreAchats='tout';
+  document.getElementById('ach-puces').innerHTML=vuePuces(pucesPourFiltre(filtreAchats),'achatsFiltre');
   afficherPageAchats(PAGE_ACHATS);
   try{
     const r=await Donnees.commandes.deAcheteur(s);
     if(!r.ok) throw new Error(r.status);
-    achatsCache=await r.json();
+    achatsCache=(await r.json()).filter(c=>!c.masque_acheteur);   // les achats supprimés par l'acheteur ne reviennent pas
     try{
       // Les photos viennent du catalogue et les noms des boutiques du cache des boutiques : on les complète si besoin
       if(achatsCache.some(c=>c.produit_id&&!distants.some(x=>String(x.id)===String(c.produit_id)))) await assurerCatalogueComplet();
@@ -86,9 +89,10 @@ function dessinerListeAchats(){
     const vendeur=b&&b.nom?b.nom:'';
     const texte=[c.produit,vendeur,st].map(t=>String(t||'').toLowerCase()).join(' ');
     if(q&&!texte.includes(q)) return;
+    if(!statutCorrespond(filtreAchats,st)) return;
     l.push({id:c.id,fond:fondProduitCommande(c),produit:c.produit,quantite:c.quantite,vendeur:vendeur,total:c.total?Number(c.total).toLocaleString('fr-FR')+' FCFA':'',statut:st,couleur:couleurStatut(st),date:dateCommandeTexte(c),enCours:st!=='Livrée'&&st!=='Annulée'});
   });
-  if(!l.length){zone.textContent='Aucun achat ne correspond à « '+q+' ».';return;}
+  if(!l.length){zone.textContent=q?'Aucun achat ne correspond à « '+q+' ».':'Aucun achat dans cette catégorie.';return;}
   zone.innerHTML=vueAchatsListe({achats:l});
 }
 
@@ -101,6 +105,13 @@ function basculerRechercheAchats(){
   barre.classList.toggle('ouvert',ouvre);
   if(ouvre){champ.focus();}
   else{champ.value='';champ.blur();dessinerListeAchats();}
+}
+
+// Puces du haut (Tout, En cours, À préparer…) : la liste ne montre que les achats de ce statut
+function choisirFiltreAchats(cle){
+  filtreAchats=cle;
+  marquerPuce('ach-puces',cle);
+  dessinerListeAchats();
 }
 
 function installerRechercheAchats(){
@@ -195,4 +206,36 @@ async function annulerAchat(id){
   }catch(e){
     bandeau('Annulation impossible. Vérifiez votre connexion.','erreur');
   }
+}
+
+// Supprimer un achat de sa liste (balayage + poubelle, ou appui long) : seulement s'il est livré ou annulé.
+// Le vendeur garde sa commande de son côté.
+async function supprimerAchat(id){
+  const c=achatParId(id);
+  if(!c) return;
+  const st=c.statut||'À préparer';
+  if(!commandeTerminee(st)){
+    fermerLignesCmd();
+    bandeau(st==='Expédiée'
+      ?'Cet achat est déjà expédié : vous pourrez le supprimer une fois livré ou annulé.'
+      :'Cet achat est en cours : annulez-le d\'abord pour pouvoir le supprimer.','erreur');
+    return;
+  }
+  if(!(await confirmer('« '+(c.produit||'')+' » sera retiré de votre liste. Le vendeur garde cette commande de son côté.',{titre:'Supprimer cet achat ?',ok:'Supprimer',annuler:'Annuler',danger:true}))){fermerLignesCmd();return;}
+  const s=await sessionValide();
+  if(!s||!s.user_id){bandeau('Connectez-vous dans Profil.');return;}
+  try{
+    const r=await Donnees.commandes.masquerAchat(s,c.id);
+    if(!r.ok) throw new Error(r.status);
+    if((await r.json())!==true){
+      bandeau('Cet achat ne peut pas être supprimé pour le moment.','erreur');
+      return;
+    }
+  }catch(e){
+    bandeau('Suppression impossible. Vérifiez votre connexion.','erreur');
+    return;
+  }
+  achatsCache=achatsCache.filter(x=>String(x.id)!==String(id));
+  bandeau('Achat supprimé');
+  dessinerListeAchats();
 }

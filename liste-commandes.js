@@ -1,0 +1,122 @@
+// Listes « Mes achats » et « Commandes » : logique commune (filtres par puces, balayage et appui long pour supprimer).
+// L'affichage : ecran-liste-commandes.js (vuePuces, vueListeCmd). Le style : style.css (.cmd-puce, .cmd-swipe, .cmd-poubelle).
+// Les clics de la poubelle passent par ecran-liaisons.js (actions supprimerAchat, supprimerCommande) : l'appui long « touche » cette poubelle.
+
+const PUCES_CMD=[
+{cle:'tout',libelle:'Tout'},
+{cle:'encours',libelle:'En cours'},
+{cle:'preparer',libelle:'À préparer'},
+{cle:'expediee',libelle:'Expédiée'},
+{cle:'livree',libelle:'Livrée'},
+{cle:'annulee',libelle:'Annulée'}
+];
+
+function commandeTerminee(st){return st==='Livrée'||st==='Annulée';}
+
+// Le statut st est-il retenu par la puce « cle » ?
+function statutCorrespond(cle,st){
+switch(cle){
+case 'encours':return !commandeTerminee(st);
+case 'preparer':return st==='À préparer';
+case 'expediee':return st==='Expédiée';
+case 'livree':return st==='Livrée';
+case 'annulee':return st==='Annulée';
+default:return true;
+}
+}
+
+function pucesPourFiltre(cle){
+return PUCES_CMD.map(p=>({cle:p.cle,libelle:p.libelle,actif:p.cle===cle}));
+}
+
+// Change seulement la puce allumée (la rangée garde sa position de défilement)
+function marquerPuce(idZone,cle){
+document.querySelectorAll('#'+idZone+' .cmd-puce').forEach(b=>b.classList.toggle('on',b.getAttribute('data-arg')===cle));
+}
+
+// ---------- balayage vers la gauche (poubelle) et appui long ----------
+const LARGEUR_POUBELLE=72;   // même valeur que dans style.css (.cmd-poubelle)
+const DUREE_APPUI=500;
+let gesteCmd=null;
+let clicBloque=false;
+let minuteurClic=null;
+
+function fermerLignesCmd(sauf){
+document.querySelectorAll('.cmd-swipe.ouvert').forEach(el=>{if(el!==sauf) el.classList.remove('ouvert');});
+}
+
+function bloquerClic(){
+clicBloque=true;
+clearTimeout(minuteurClic);
+minuteurClic=setTimeout(()=>{clicBloque=false;},450);
+}
+
+function finirGeste(){
+if(!gesteCmd) return;
+clearTimeout(gesteCmd.minuteur);
+gesteCmd.ligne.style.transform='';
+gesteCmd.zone.classList.remove('glisse');
+gesteCmd=null;
+}
+
+document.addEventListener('pointerdown',function(e){
+if(e.pointerType==='mouse'&&e.button!==0) return;
+const zone=e.target.closest?e.target.closest('.cmd-swipe'):null;
+fermerLignesCmd(zone);   // toucher ailleurs referme la ligne ouverte
+finirGeste();
+if(!zone||e.target.closest('.cmd-poubelle')) return;
+clicBloque=false;
+gesteCmd={zone:zone,ligne:zone.querySelector('.cmd-ligne'),x:e.clientX,y:e.clientY,base:zone.classList.contains('ouvert')?-LARGEUR_POUBELLE:0,mode:'',pos:0,minuteur:null};
+gesteCmd.minuteur=setTimeout(function(){
+if(!gesteCmd||gesteCmd.mode) return;
+const poubelle=gesteCmd.zone.querySelector('.cmd-poubelle');
+finirGeste();
+if(navigator.vibrate) navigator.vibrate(15);
+if(poubelle) poubelle.click();   // même chemin que la poubelle touchée
+bloquerClic();                   // le clic qui suit le relâchement ne doit pas ouvrir la ligne
+},DUREE_APPUI);
+});
+
+document.addEventListener('pointermove',function(e){
+const g=gesteCmd;
+if(!g||g.mode==='vertical') return;
+const dx=e.clientX-g.x,dy=e.clientY-g.y;
+if(!g.mode){
+if(Math.abs(dx)<8&&Math.abs(dy)<8) return;
+clearTimeout(g.minuteur);
+if(Math.abs(dx)>Math.abs(dy)){g.mode='horizontal';g.zone.classList.add('glisse');}
+else{g.mode='vertical';return;}
+}
+g.pos=Math.max(-LARGEUR_POUBELLE,Math.min(0,g.base+dx));
+g.ligne.style.transform='translateX('+g.pos+'px)';
+});
+
+function relacherGeste(){
+const g=gesteCmd;
+if(!g) return;
+if(g.mode==='horizontal'){
+bloquerClic();
+const ouvre=g.pos<-LARGEUR_POUBELLE/2;
+finirGeste();
+g.zone.classList.toggle('ouvert',ouvre);
+}else{
+finirGeste();
+}
+}
+document.addEventListener('pointerup',relacherGeste);
+document.addEventListener('pointercancel',relacherGeste);
+
+// Pas de menu du navigateur pendant l'appui long
+document.addEventListener('contextmenu',function(e){
+if(e.target.closest&&e.target.closest('.cmd-swipe')) e.preventDefault();
+});
+
+// Avant les liaisons : un clic qui termine un balayage ou un appui long n'ouvre rien ;
+// toucher une ligne ouverte la referme au lieu de l'ouvrir
+document.addEventListener('click',function(e){
+const poubelle=e.target.closest?e.target.closest('.cmd-poubelle'):null;
+if(poubelle) return;
+if(clicBloque){e.preventDefault();e.stopPropagation();return;}
+const zone=e.target.closest?e.target.closest('.cmd-swipe.ouvert'):null;
+if(zone){e.preventDefault();e.stopPropagation();zone.classList.remove('ouvert');}
+},true);

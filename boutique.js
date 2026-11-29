@@ -5,6 +5,7 @@ let logoApercuUrl=null;
 let commandesCache=[];
 let messagesCache=[];
 let origineDetail='boutique';
+let filtreCommandes='tout';
 let boutiqueEnCours=false;
 
 const LOGO_MAX=290000;
@@ -141,11 +142,13 @@ if(!s||!s.user_id){bandeau('Connectez-vous dans Profil.');montrer('profil');retu
 const p=creerPage('commandes-page');
 p.innerHTML=vueCommandesPage();
 installerRechercheCommandes();
+filtreCommandes='tout';
+document.getElementById('cmd-puces').innerHTML=vuePuces(pucesPourFiltre(filtreCommandes),'commandesFiltre');
 afficherPage('commandes-page');
 try{
 const r=await Donnees.commandes.deVendeur(s);
 if(!r.ok) throw new Error(r.status);
-commandesCache=await r.json();
+commandesCache=(await r.json()).filter(c=>!c.masque_vendeur);   // les commandes supprimées par le vendeur ne reviennent pas
 try{
 // Les photos viennent du catalogue : on le complète si un produit commandé n'y est pas encore
 if(commandesCache.some(c=>c.produit_id&&!distants.some(p=>String(p.id)===String(c.produit_id)))) await assurerCatalogueComplet();
@@ -188,9 +191,10 @@ commandesCache.forEach((c,i)=>{
 const st=c.statut||'À préparer';
 const texte=[c.produit,c.nom_client,st,c.telephone].map(t=>String(t||'').toLowerCase()).join(' ');
 if(q&&!texte.includes(q)) return;
-l.push({i:i,fond:fondProduitCommande(c),produit:c.produit,quantite:c.quantite,client:c.nom_client,total:c.total?Number(c.total).toLocaleString('fr-FR')+' FCFA':'',statut:st,couleur:couleurStatut(st),date:dateCommandeTexte(c),enCours:st!=='Livrée'&&st!=='Annulée'});
+if(!statutCorrespond(filtreCommandes,st)) return;
+l.push({i:i,id:c.id,fond:fondProduitCommande(c),produit:c.produit,quantite:c.quantite,client:c.nom_client,total:c.total?Number(c.total).toLocaleString('fr-FR')+' FCFA':'',statut:st,couleur:couleurStatut(st),date:dateCommandeTexte(c),enCours:st!=='Livrée'&&st!=='Annulée'});
 });
-if(!l.length){zone.textContent='Aucune commande ne correspond à « '+q+' ».';return;}
+if(!l.length){zone.textContent=q?'Aucune commande ne correspond à « '+q+' ».':'Aucune commande dans cette catégorie.';return;}
 zone.innerHTML=vueCommandesListe(l);
 }
 
@@ -205,11 +209,48 @@ if(ouvre){champ.focus();}
 else{champ.value='';champ.blur();dessinerListeCommandes();}
 }
 
+// Puces du haut (Tout, En cours, À préparer…) : la liste ne montre que les commandes de ce statut
+function choisirFiltreCommandes(cle){
+filtreCommandes=cle;
+marquerPuce('cmd-puces',cle);
+dessinerListeCommandes();
+}
+
 function installerRechercheCommandes(){
 const champ=document.getElementById('cmd-recherche');
 if(!champ) return;
 champ.addEventListener('input',()=>dessinerListeCommandes());
 champ.addEventListener('keydown',e=>{if(e.key==='Enter') champ.blur();});   // le clavier se ferme
+}
+
+// Supprimer une commande de sa liste (balayage + poubelle, ou appui long) : seulement si elle est livrée ou annulée.
+// L'acheteur garde son achat de son côté.
+async function supprimerCommande(id){
+const c=commandesCache.find(x=>String(x.id)===String(id));
+if(!c) return;
+const st=c.statut||'À préparer';
+if(!commandeTerminee(st)){
+fermerLignesCmd();
+bandeau('Cette commande est en cours : annulez-la d\'abord pour pouvoir la supprimer.','erreur');
+return;
+}
+if(!(await confirmer('La commande de « '+(c.produit||'')+' » sera retirée de votre liste. Le client garde son achat de son côté.',{titre:'Supprimer cette commande ?',ok:'Supprimer',annuler:'Annuler',danger:true}))){fermerLignesCmd();return;}
+const s=await sessionValide();
+if(!s||!s.user_id){bandeau('Connectez-vous dans Profil.');return;}
+try{
+const r=await Donnees.commandes.masquerCommande(s,c.id);
+if(!r.ok) throw new Error(r.status);
+if((await r.json())!==true){
+bandeau('Cette commande ne peut pas être supprimée pour le moment.','erreur');
+return;
+}
+}catch(e){
+bandeau('Suppression impossible. Vérifiez votre connexion.','erreur');
+return;
+}
+commandesCache=commandesCache.filter(x=>String(x.id)!==String(id));
+bandeau('Commande supprimée');
+dessinerListeCommandes();
 }
 
 // voirCommandeDetail() est définie dans statut.js (détail + changement de statut).
