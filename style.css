@@ -403,10 +403,6 @@ body.sombre #contact .bulle.autre{background:#0F2418;border-color:#24472F;color:
 /* ===== Supprimer un message ===== */
 .bulle.touchable{cursor:pointer}
 .bulle.supprime{opacity:.65;font-style:italic}
-.bulle-actions{display:flex;margin:-2px 0 6px}
-.bulle-actions button{border:0;border-radius:12px;background:#B4291A;color:#fff;font-size:13px;font-weight:700;font-family:inherit;height:36px;padding:0 14px}
-body.sombre .bulle-actions button{background:#2E1511;color:#FF8A7E;box-shadow:inset 0 0 0 1px #7A2B24}
-.bulle.moi+.bulle-actions{justify-content:flex-end}
 
 #ajout .apercu:not(#apercu),.ep-grande{height:auto !important;aspect-ratio:var(--ratio,9/10) !important}
 
@@ -597,8 +593,20 @@ body.sombre .chat-plus{color:#EAF3EC}
 .chat-envoyer:disabled{opacity:.5}
 /* Bouton d'envoi de la discussion : rond vert vif, flèche foncée (la page « Nous contacter » garde le sien) */
 #chat .chat-envoyer{background:#25D366}
-#chat .chat-envoyer svg{width:26px;height:26px;fill:#0B1A10;stroke:#0B1A10;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
-/* Mes messages : l'appui long ouvre le menu, pas de sélection de texte */
+#chat .chat-envoyer svg{width:26px;height:26px;fill:#0B1A10;stroke:#0B1A10;stroke-width:.5;stroke-linejoin:round}
+/* Supprimer des messages : appui long = choisir ; l'en-tête devient « nombre choisi + poubelle + flèche qui annule » */
+.chat-compte,.chat-supprimer,#chat-annuler{display:none}
+.chat-compte{flex:1;min-width:0;font-size:24px;font-weight:800;color:#1E1A14}
+body.sombre .chat-compte{color:#EAF3EC}
+.chat-supprimer{width:40px;height:44px;flex-shrink:0;padding:0;border:0;background:none;align-items:center;justify-content:center;color:#B4291A}
+.chat-supprimer svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+body.sombre .chat-supprimer{color:#FF8A7E}
+#chat.selection #chat-retour,#chat.selection .chat-avatar,#chat.selection .titre-ecran,#chat.selection .chat-actions{display:none}
+#chat.selection #chat-annuler{display:block}
+#chat.selection .chat-compte{display:block}
+#chat.selection .chat-supprimer{display:flex}
+#chat .bulle.choisie{box-shadow:0 0 0 100vmax rgba(37,211,102,.22);clip-path:inset(-4px -100vmax)}
+/* Mes messages : l'appui long les choisit, pas de sélection de texte */
 #chat .bulle.touchable{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 body.sombre #chat .chat-saisie textarea{background:#0F2418;border-color:#24472F;color:#EAF3EC}
 body.sombre #chat .chat-saisie textarea:focus{border-color:#3BBF4B}

@@ -239,6 +239,7 @@ await ouvrirChat({produitId:produitOuvert.id,produitNom:produitOuvert.nom,vendeu
 async function ouvrirChat(ctx,origine){
 const s=await sessionValide();
 if(!s||!s.user_id){bandeau('Connectez-vous dans Profil pour envoyer un message.');montrer('profil');return;}
+annulerSelection();
 chatMoi=s.user_id;
 chatCourant=Object.assign({},ctx);
 chatOrigine=origine;
@@ -409,6 +410,7 @@ zone.innerHTML=vueChatVide(moiAcheteur?'Écrivez votre premier message au vendeu
 }else{
 zone.innerHTML=vueFilChat(lignes);
 }
+accorderSelectionChat();
 if(descendre||proche) window.scrollTo(0,document.body.scrollHeight);
 }
 
@@ -484,6 +486,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 apresAccueil(viderFile,3000);
 
 function fermerChat(){
+annulerSelection();
 clearInterval(chatTimer);
 chatTimer=null;
 chatCourant=null;
@@ -555,24 +558,58 @@ ws.onerror=()=>{try{ws.close();}catch(e){}};
 }
 apresAccueil(assurerTempsReel,3000);
 
-// ---------- supprimer un de ses messages ----------
-// Appui long sur un de mes messages : le petit menu « Supprimer » apparaît (toucher ailleurs le referme)
+// ---------- supprimer ses messages : sélection ----------
+// Appui long sur un de mes messages : il est choisi ; ensuite un simple toucher choisit ou retire d'autres messages.
+// L'en-tête change (nombre de messages choisis, poubelle, flèche qui annule) : voir style.css (#chat.selection).
+const selectionChat=new Map();   // messages choisis : identifiant → true si le message n'est pas encore parti
+let ignorerClicChat=false;       // le toucher qui suit l'appui long ne doit pas retirer le message qu'on vient de choisir
+
+function majSelectionChat(){
+const page=document.getElementById('chat');
+if(!page) return;
+page.classList.toggle('selection',selectionChat.size>0);
+const n=document.getElementById('chat-compte');
+if(n) n.textContent=selectionChat.size?String(selectionChat.size):'';
+document.querySelectorAll('#chat-fil .bulle.touchable').forEach(b=>b.classList.toggle('choisie',selectionChat.has(b.getAttribute('data-mid'))));
+}
+
+function basculerSelectionMessage(bulle){
+const mid=bulle.getAttribute('data-mid');
+if(selectionChat.has(mid)) selectionChat.delete(mid);
+else selectionChat.set(mid,bulle.getAttribute('data-attente')==='1');
+majSelectionChat();
+}
+
+function annulerSelection(){
+selectionChat.clear();
+majSelectionChat();
+}
+
+// Après chaque redessin du fil : on oublie les messages disparus et on remet la mise en valeur
+function accorderSelectionChat(){
+if(selectionChat.size){
+const presents=new Set(Array.from(document.querySelectorAll('#chat-fil .bulle.touchable')).map(b=>b.getAttribute('data-mid')));
+Array.from(selectionChat.keys()).forEach(mid=>{if(!presents.has(mid)) selectionChat.delete(mid);});
+}
+majSelectionChat();
+}
+
 (function(){
 let minuteur=null,depart=null;
 function annuler(){clearTimeout(minuteur);minuteur=null;depart=null;}
 document.addEventListener('pointerdown',function(e){
 if(e.pointerType==='mouse'&&e.button!==0) return;
-const t=e.target;
-if(!t||!t.closest) return;
-if(!t.closest('.bulle-actions')) document.querySelectorAll('.bulle-actions').forEach(x=>x.remove());
 annuler();
-const bulle=t.closest('.bulle.touchable');
+const bulle=e.target&&e.target.closest?e.target.closest('#chat-fil .bulle.touchable'):null;
 if(!bulle) return;
 depart={x:e.clientX,y:e.clientY};
 minuteur=setTimeout(function(){
 minuteur=null;
+if(selectionChat.size) return;   // déjà en sélection : un simple toucher suffit
 if(navigator.vibrate) navigator.vibrate(15);
-menuMessage(bulle);
+basculerSelectionMessage(bulle);
+ignorerClicChat=true;
+setTimeout(function(){ignorerClicChat=false;},500);
 },500);
 });
 document.addEventListener('pointermove',function(e){
@@ -583,36 +620,43 @@ document.addEventListener('pointercancel',annuler);
 document.addEventListener('contextmenu',function(e){
 if(e.target.closest&&e.target.closest('.bulle.touchable')) e.preventDefault();
 });
+// En sélection : toucher un de mes messages le choisit ou le retire (le dernier retiré ferme la sélection)
+document.addEventListener('click',function(e){
+if(!selectionChat.size||ignorerClicChat) return;
+const bulle=e.target&&e.target.closest?e.target.closest('#chat-fil .bulle.touchable'):null;
+if(bulle) basculerSelectionMessage(bulle);
+});
 })();
-function menuMessage(bulle){
-const deja=bulle.nextElementSibling&&bulle.nextElementSibling.classList.contains('bulle-actions');
-document.querySelectorAll('.bulle-actions').forEach(x=>x.remove());
-if(deja) return; // un second appui referme le menu
-const attente=bulle.getAttribute('data-attente')==='1';
-bulle.insertAdjacentHTML('afterend',vueMenuMessage(bulle.getAttribute('data-mid'),attente));
-}
 
-async function supprimerMessage(id,attente){
-document.querySelectorAll('.bulle-actions').forEach(x=>x.remove());
-if(attente){
-// message pas encore parti : on le retire simplement de la file d'attente
-fileMessages=fileMessages.filter(q=>q.cle!==id);
+async function supprimerSelection(){
+if(!selectionChat.size) return;
+const choisis=Array.from(selectionChat.entries());
+const n=choisis.length;
+const partis=choisis.filter(x=>!x[1]).map(x=>x[0]);
+const enAttente=new Set(choisis.filter(x=>x[1]).map(x=>x[0]));
+if(partis.length&&!(await confirmer(n>1?'Ces '+n+' messages seront supprimés pour vous et pour votre interlocuteur.':'Ce message sera supprimé pour vous et pour votre interlocuteur.',{titre:n>1?'Supprimer '+n+' messages ?':'Supprimer le message ?',ok:'Supprimer',danger:true}))) return;
+if(enAttente.size){
+// messages pas encore partis : on les retire simplement de la file d'attente
+fileMessages=fileMessages.filter(q=>!enAttente.has(q.cle));
 sauverFile();
-recomposerChat(false);
-return;
 }
-if(!(await confirmer('Ce message sera supprimé pour vous et pour votre interlocuteur.',{titre:'Supprimer le message ?',ok:'Supprimer',danger:true}))) return;
+let echecs=0;
+if(partis.length){
 const s=await sessionValide();
 if(!s||!s.user_id){bandeau('Connectez-vous pour supprimer un message.');return;}
+for(const id of partis){
 try{
 const r=await Donnees.messages.supprimer(s,id);
 if(!r.ok) throw new Error(r.status);
 const m=chatLignes.find(x=>String(x.id)===String(id));
 if(m){m.supprime=true;m.texte='Message supprimé';}
+}catch(e){echecs++;}
+}
+}
+selectionChat.clear();
+majSelectionChat();
 chatSignature='';
 recomposerChat(false);
 if(chatCourant) sauverCacheChat(chatCourant);
-}catch(e){
-bandeau('Suppression impossible. Vérifiez votre connexion.','erreur');
-}
+if(echecs) bandeau(echecs===partis.length?'Suppression impossible. Vérifiez votre connexion.':echecs+' message(s) n’ont pas pu être supprimés.','erreur');
 }
