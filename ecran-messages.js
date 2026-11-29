@@ -55,8 +55,8 @@ return '<div class="chat-vide">Impossible de charger la conversation. Vérifiez 
 function vueCoches(etat){
 const trace='fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"';
 if(etat==='attente') return '<svg class="coches attente" viewBox="0 0 24 24" aria-label="En attente d\'envoi" '+trace+'><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>';
-if(etat==='envoye') return '<svg class="coches" viewBox="0 0 24 24" aria-label="Envoyé" '+trace+'><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
-return '<svg class="coches'+(etat==='lu'?' lu':'')+'" viewBox="0 0 24 24" aria-label="'+(etat==='lu'?'Lu':'Distribué')+'" '+trace+'><path d="M1.5 12.5L6 17l9.5-10.5"/><path d="M9 15.5l1.5 1.5L21 7"/></svg>';
+if(etat==='envoye') return '<svg class="coches" viewBox="0 0 24 24" aria-label="Envoyé" '+trace+'><path d="M4.5 12.5l4.5 4.5L18.5 7.5"/></svg>';
+return '<svg class="coches'+(etat==='lu'?' lu':'')+'" viewBox="0 0 24 24" aria-label="'+(etat==='lu'?'Lu':'Distribué')+'" '+trace+'><path d="M1.5 12.5l4.5 4.5L15.5 7.5"/><path d="M7.5 12.5l4.5 4.5L21.5 7.5"/></svg>';
 }
 
 // Le fil. l = liste d'éléments :

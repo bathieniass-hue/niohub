@@ -596,7 +596,7 @@ body.sombre #chat .chat-saisie textarea{background:#0F2418;border-color:#24472F;
 body.sombre #chat .chat-saisie textarea:focus{border-color:#3BBF4B}
 body.sombre #chat .chat-saisie textarea::placeholder{color:#6F8A78}
 /* Bulles façon WhatsApp : la bulle s'adapte au texte, l'heure et les coches sont en bas à droite */
-#chat .bulle{width:fit-content;min-width:64px;max-width:82%;padding:8px 12px 7px;margin:4px 0;border-radius:18px;line-height:1.35}
+#chat .bulle{width:fit-content;min-width:64px;max-width:82%;padding:8px 12px 7px;margin-top:4px;margin-bottom:4px;border-radius:18px;line-height:1.35}
 #chat .bulle:after{content:"";display:block;clear:both}
 #chat .bulle .bulle-txt{overflow-wrap:anywhere}
 #chat .bulle .bulle-meta{float:right;display:inline-flex;align-items:center;gap:3px;margin:9px 0 -3px 12px;font-size:11px;line-height:1;white-space:nowrap;font-style:normal;-webkit-user-select:none;user-select:none}
