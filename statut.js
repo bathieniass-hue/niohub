@@ -18,18 +18,22 @@ const statut=STATUTS.includes(c.statut)?c.statut:'À préparer';
 const tel=c.telephone||'';
 const suivants=SUIVANTS[statut]||[];
 const total=c.total?Number(c.total).toLocaleString('fr-FR')+' FCFA':'Non indiqué';
-ouvrirDetail('commandes-page','Commande',[
-['Produit',c.produit],
-['Quantité',String(c.quantite)],
-['Total',total],
-['Client',c.nom_client],
-['Adresse',c.adresse||'Non indiquée'],
-['Téléphone',tel?formaterTelephone(tel):''],
-['Paiement',c.paiement||'Non indiqué'],
-['Statut',statut],
-['Date',new Date(c.created_at).toLocaleString('fr-FR')]
-],
-vueCommandeVendeur({id:c.id,suivants:suivants.map(x=>({statut:x,libelle:ACTIONS[x]})),appel:lienAppel(tel),whatsapp:lienWhatsapp(tel)}));
+const fini=statut==='Livrée'||statut==='Annulée';
+ouvrirPageDetail('commandes-page',vueCommandeDetail({
+fond:fondProduitCommande(c),
+produit:c.produit,
+quantite:String(c.quantite),
+total:total,
+statut:statut,
+couleur:couleurStatut(statut),
+client:c.nom_client,
+telephone:tel?formaterTelephone(tel):'',
+adresse:c.adresse||'Non indiquée',
+paiement:c.paiement||'Non indiqué',
+commande:dateLongue(c.created_at),
+fin:(fini&&c.updated_at)?(statut==='Livrée'?'Livrée le ':'Annulée le ')+dateLongue(c.updated_at):'',
+action:vueCommandeVendeur({id:c.id,suivants:suivants.map(x=>({statut:x,libelle:ACTIONS[x]})),appel:lienAppel(tel),whatsapp:lienWhatsapp(tel)})
+}));
 };
 
 async function changerStatut(id,nouveau){
@@ -57,6 +61,7 @@ return;
 }
 statutEnCours=false;
 c.statut=nouveau;
+if('updated_at' in c) c.updated_at=new Date().toISOString();
 dessinerListeCommandes(); // la liste des commandes montre déjà le nouveau statut au retour
 voirCommandeDetail(i);
 }

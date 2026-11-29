@@ -59,12 +59,15 @@ function vueDetailVente(origine,titre,lignes,actions){
 return `<header><button class="retour" data-action="afficherPage" data-arg="${esc(origine)}">←</button><span style="font-weight:bold;font-size:18px">${esc(titre)}</span><span></span></header><div class="liste" style="margin-top:0">${lignes.map(([k,v])=>`<div style="padding:8px 0;border-bottom:1px solid #EDE5D3"><div style="font-size:12px;color:#6B6254">${esc(k)}</div><div style="font-size:15px;font-weight:bold">${esc(v)}</div></div>`).join('')}</div>${actions||''}`;
 }
 
+// Page « Commandes » : en-tête avec la loupe à droite, barre de recherche cachée (ouverte par la loupe), liste
 function vueCommandesPage(){
-return '<header><button class="retour" data-action="boutique">←</button><span style="font-weight:bold;font-size:20px">Commandes</span><span></span></header><div id="liste-commandes" class="liste" style="margin-top:0">Chargement…</div>';
+return '<header><button class="retour" data-action="boutique">←</button><span style="font-weight:bold;font-size:20px">Commandes</span><button type="button" class="rch-btn rch-btn-filtre cmd-loupe" data-action="commandesRecherche" aria-label="Rechercher une commande"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button></header><div id="cmd-barre" class="cmd-barre"><input id="cmd-recherche" type="search" enterkeyhint="search" placeholder="Rechercher une commande" autocomplete="off"><button type="button" class="rch-btn rch-btn-filtre" data-action="commandesRecherche" aria-label="Fermer la recherche">✕</button></div><div id="liste-commandes" class="cmd-liste">Chargement…</div>';
 }
 
-// Liste des commandes. l = [{ produit, quantite, client, total (texte prêt), statut, couleur }]
+// Liste des commandes en deux blocs : en cours, puis livrées ou annulées.
+// l = [{ i (numéro dans la liste d'origine), fond (valeur CSS prête), produit, quantite, client, total (texte prêt ou ''), statut, couleur, date (texte prêt), enCours }]
 function vueCommandesListe(l){
-if(!l.length) return 'Aucune commande pour l\'instant.';
-return l.map((c,i)=>`<div class="ligne" style="cursor:pointer" data-action="commandeDetail" data-arg="${i}"><div style="flex:1"><div class="name">${esc(c.produit)} × ${esc(c.quantite)}</div><div style="font-size:13px;color:#6B6254">${esc(c.client)}${esc(c.total)}</div></div><span style="font-size:12px;font-weight:bold;color:${c.couleur}">${esc(c.statut)}</span><span style="margin-left:6px">›</span></div>`).join('');
+const ligne=c=>`<div class="cmd-ligne" data-action="commandeDetail" data-arg="${c.i}"><div class="cmd-photo" style="background:${c.fond}"></div><div class="cmd-corps"><div class="cmd-haut"><div class="name">${esc(c.produit)} × ${esc(c.quantite)}</div><span class="cmd-statut" style="color:${c.couleur}">${esc(c.statut)}</span></div><div class="cmd-client">${esc(c.client)}</div>${c.total?`<div class="cmd-prix">${esc(c.total)}</div>`:''}<div class="cmd-date">${esc(c.date)}</div></div><span class="cmd-fleche">›</span></div>`;
+const bloc=(titre,items)=>items.length?`<div class="titre-section">${titre} (${items.length})</div><div class="liste cmd-bloc">${items.map(ligne).join('')}</div>`:'';
+return bloc('En cours',l.filter(c=>c.enCours))+bloc('Livrées ou annulées',l.filter(c=>!c.enCours));
 }

@@ -120,6 +120,14 @@ if(res.erreur) erreur=true; else boutiqueActuelle=res.boutique;
 afficherBoutiqueEtat(connecte,erreur);
 }
 
+// Ouvre la page de détail avec un HTML déjà prêt (voir statut.js)
+function ouvrirPageDetail(origine,html){
+origineDetail=origine;
+const p=creerPage('detail-vente');
+p.innerHTML=html;
+afficherPage('detail-vente');
+}
+
 function ouvrirDetail(origine,titre,lignes,actions){
 origineDetail=origine;
 const p=creerPage('detail-vente');
@@ -132,23 +140,76 @@ const s=await sessionValide();
 if(!s||!s.user_id){bandeau('Connectez-vous dans Profil.');montrer('profil');return;}
 const p=creerPage('commandes-page');
 p.innerHTML=vueCommandesPage();
+installerRechercheCommandes();
 afficherPage('commandes-page');
 try{
 const r=await Donnees.commandes.deVendeur(s);
 if(!r.ok) throw new Error(r.status);
 commandesCache=await r.json();
+try{
+// Les photos viennent du catalogue : on le complète si un produit commandé n'y est pas encore
+if(commandesCache.some(c=>c.produit_id&&!distants.some(p=>String(p.id)===String(c.produit_id)))) await assurerCatalogueComplet();
+}catch(e){}
 dessinerListeCommandes();
 }catch(e){document.getElementById('liste-commandes').textContent='Erreur de chargement. Vérifiez votre connexion.';}
 }
 
-// Dessine la liste d'après commandesCache : au chargement, et aussitôt après un changement de statut (statut.js)
+function dateCourte(x){
+const d=new Date(x);
+return isNaN(d)?'':d.toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+}
+function dateLongue(x){
+const d=new Date(x);
+return isNaN(d)?'':d.toLocaleString('fr-FR',{day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'});
+}
+
+// Photo (valeur CSS prête) du produit d'une commande
+function fondProduitCommande(c){
+const p=distants.find(x=>String(x.id)===String(c.produit_id));
+return fondImage(p?urlMiniature(p.photo):'','#D9B26F').replace('no-repeat','').trim();
+}
+
+// Petit texte sous une commande : « Commandée le … », ou « Livrée / Annulée le … » (dernière modification, si la table la fournit)
+function dateCommandeTexte(c){
+const st=c.statut||'À préparer';
+if((st==='Livrée'||st==='Annulée')&&c.updated_at) return (st==='Livrée'?'Livrée le ':'Annulée le ')+dateCourte(c.updated_at);
+return 'Commandée le '+dateCourte(c.created_at);
+}
+
+// Dessine la liste d'après commandesCache et la recherche : au chargement, après un changement de statut (statut.js) et pendant la frappe
 function dessinerListeCommandes(){
 const zone=document.getElementById('liste-commandes');
 if(!zone) return;
-zone.innerHTML=vueCommandesListe(commandesCache.map(c=>{
+if(!commandesCache.length){zone.textContent='Aucune commande pour l\'instant.';return;}
+const champ=document.getElementById('cmd-recherche');
+const q=(champ?champ.value:'').trim().toLowerCase();
+const l=[];
+commandesCache.forEach((c,i)=>{
 const st=c.statut||'À préparer';
-return {produit:c.produit,quantite:c.quantite,client:c.nom_client,total:c.total?' · '+Number(c.total).toLocaleString('fr-FR')+' FCFA':'',statut:st,couleur:couleurStatut(st)};
-}));
+const texte=[c.produit,c.nom_client,st,c.telephone].map(t=>String(t||'').toLowerCase()).join(' ');
+if(q&&!texte.includes(q)) return;
+l.push({i:i,fond:fondProduitCommande(c),produit:c.produit,quantite:c.quantite,client:c.nom_client,total:c.total?Number(c.total).toLocaleString('fr-FR')+' FCFA':'',statut:st,couleur:couleurStatut(st),date:dateCommandeTexte(c),enCours:st!=='Livrée'&&st!=='Annulée'});
+});
+if(!l.length){zone.textContent='Aucune commande ne correspond à « '+q+' ».';return;}
+zone.innerHTML=vueCommandesListe(l);
+}
+
+// Loupe en haut à droite : ouvre ou ferme la barre de recherche des commandes
+function basculerRechercheCommandes(){
+const barre=document.getElementById('cmd-barre');
+const champ=document.getElementById('cmd-recherche');
+if(!barre||!champ) return;
+const ouvre=!barre.classList.contains('ouvert');
+barre.classList.toggle('ouvert',ouvre);
+if(ouvre){champ.focus();}
+else{champ.value='';champ.blur();dessinerListeCommandes();}
+}
+
+function installerRechercheCommandes(){
+const champ=document.getElementById('cmd-recherche');
+if(!champ) return;
+champ.addEventListener('input',()=>dessinerListeCommandes());
+champ.addEventListener('keydown',e=>{if(e.key==='Enter') champ.blur();});   // le clavier se ferme
 }
 
 // voirCommandeDetail() est définie dans statut.js (détail + changement de statut).

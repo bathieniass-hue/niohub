@@ -12,3 +12,15 @@ return `<div style="display:flex;gap:10px;margin-top:14px"><a class="btn" style=
 ${blocStatut}
 <div id="statut-msg" class="msg"></div>`;
 }
+
+// Détail d'une commande : photo (petite) suivie des informations, rangées par blocs.
+// d = { fond (valeur CSS prête), produit, quantite, total, statut, couleur, client, telephone, adresse, paiement,
+//       commande (date prête), fin (« Livrée le … » / « Annulée le … » ou ''), action (HTML de vueCommandeVendeur) }
+function vueCommandeDetail(d){
+const ligne=(lib,val)=>`<div class="cmd-det-ligne"><span class="cmd-det-lib">${esc(lib)}</span><span class="cmd-det-val">${esc(val)}</span></div>`;
+return `<header><button class="retour" data-action="afficherPage" data-arg="commandes-page">←</button><span style="font-weight:bold;font-size:20px">Commande</span><span></span></header>
+<div class="cmd-det-tete"><div class="cmd-det-photo" style="background:${d.fond}"></div><div class="cmd-det-resume"><div class="name">${esc(d.produit)}</div><div class="cmd-det-qte">Quantité : ${esc(d.quantite)}</div><div class="price">${esc(d.total)}</div><span class="cmd-det-badge" style="color:${d.couleur};border-color:${d.couleur}">${esc(d.statut)}</span></div></div>
+<div class="cmd-det-bloc"><div class="cmd-det-titre">Client</div>${ligne('Nom',d.client)}${ligne('Téléphone',d.telephone||'Non indiqué')}${ligne('Adresse',d.adresse)}</div>
+<div class="cmd-det-bloc"><div class="cmd-det-titre">Commande</div>${ligne('Paiement',d.paiement)}${ligne('Passée le',d.commande)}${d.fin?ligne('Fin',d.fin):''}</div>
+${d.action}`;
+}
