@@ -33,7 +33,15 @@ ouvrirAvantMonProduit(i);
 };
 
 // Barre de recherche de « Mes produits » (la liste est dessinée par app.js)
-document.getElementById('mp-recherche').addEventListener('input',()=>dessinerMesProduits());
+const champMesProduits=document.getElementById('mp-recherche');
+champMesProduits.addEventListener('input',()=>dessinerMesProduits());
+champMesProduits.addEventListener('keydown',e=>{if(e.key==='Enter') lancerRechercheMesProduits();});
+
+// Bouton Rechercher (ou touche Rechercher du clavier) : on affiche le résultat et le clavier se ferme
+function lancerRechercheMesProduits(){
+dessinerMesProduits();
+champMesProduits.blur();
+}
 
 // Le produit (à moi) d'après son numéro, ou null avec un message
 async function monProduitOuErreur(id,verbe){

@@ -2,7 +2,7 @@
 // Les boutons déclarent leur intention avec data-action (voir liaisons.js).
 (window.Ecrans=window.Ecrans||{})['mesproduits']=`<div id="mesproduits" class="page">
 <header><button class="retour" data-action="boutique">←</button><span style="font-weight:bold;font-size:20px">Mes produits</span><button type="button" class="mp-entete-btn" data-action="ajouterProduit" data-arg="mesproduits">+ Ajouter</button></header>
-<input id="mp-recherche" type="search" placeholder="Rechercher dans mes produits" autocomplete="off">
+<div class="mp-barre-rech"><input id="mp-recherche" type="search" enterkeyhint="search" placeholder="Rechercher dans mes produits" autocomplete="off"><button type="button" class="rch-btn rch-btn-go" data-action="mesProduitsRechercher" aria-label="Rechercher"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button></div>
 <div id="bmes" class="mp-liste">Chargement…</div>
 </div>
 `;
