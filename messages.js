@@ -461,6 +461,7 @@ viderFile();
 function sauverFile(){try{localStorage.setItem(CLE_FILE,JSON.stringify(fileMessages));}catch(e){}}
 
 let fileEnCours=false;
+let clientIdActif=true;   // passe à faux si la colonne client_id n'existe pas encore sur le serveur
 let minuteurFile=null;
 function planifierFile(){clearTimeout(minuteurFile);minuteurFile=setTimeout(viderFile,4000);}
 
@@ -476,10 +477,19 @@ const q=fileMessages[0];
 const s=await sessionValide();
 if(!s||!s.user_id||s.user_id!==q.expediteur_id){reessayer=true;break;}
 let r;
+const corps=Object.assign({produit_id:q.produit_id,produit:q.produit||'',vendeur_id:q.vendeur_id,acheteur_id:q.acheteur_id,expediteur_id:q.expediteur_id,expediteur:q.expediteur||'Client',texte:q.texte},q.citation?{citation:q.citation}:{});   // la colonne citation n'est envoyée que pour une vraie réponse
 try{
-r=await Donnees.messages.envoyer(s,Object.assign({produit_id:q.produit_id,produit:q.produit||'',vendeur_id:q.vendeur_id,acheteur_id:q.acheteur_id,expediteur_id:q.expediteur_id,expediteur:q.expediteur||'Client',texte:q.texte},q.citation?{citation:q.citation}:{}));   // la colonne citation n'est envoyée que pour une vraie réponse
+// client_id = identifiant créé sur le téléphone : le serveur refuse un second envoi du même message (voir supabase-messages-client-id.sql)
+r=await Donnees.messages.envoyer(s,clientIdActif?Object.assign({client_id:q.cle},corps):corps);
+if(clientIdActif&&r.status===400){clientIdActif=false;r=await Donnees.messages.envoyer(s,corps);}   // le SQL n'est pas encore exécuté : on envoie comme avant
 }catch(e){reessayer=true;break;}
-if(r.ok){
+if(r.status===409){
+// Déjà reçu par le serveur (réponse perdue lors d'un envoi précédent) : ce n'est pas une erreur, le message est bien parti
+fileMessages.shift();
+sauverFile();
+chatSignature='';
+if(chatCourant){recomposerChat(false);chargerChat(false);}
+}else if(r.ok){
 let ligne=null;
 try{ligne=(await r.json())[0]||null;}catch(e){}
 fileMessages.shift();
