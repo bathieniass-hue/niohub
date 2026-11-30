@@ -201,6 +201,7 @@ if(!distants.length) await chargerProduits();
 const r=await Donnees.messages.toutes(s);
 if(!r.ok) throw new Error(r.status);
 const lignesMsg=await r.json();
+enregistrerMessagesLocaux(s.user_id,lignesMsg);   // copie dans le téléphone (étape Local-First 1)
 signalerMessagesRecus(s,lignesMsg);
 await chargerRestrictionsChat(s);
 if(lignesMsg.some(m=>m.vendeur_id===s.user_id)) await chargerContactsAcheteurs(s);
@@ -312,7 +313,9 @@ try{
 const incremental=!initial&&chatLignes.length>0;
 const r=await Donnees.messages.conversation(s,filtreConversation(c),incremental);
 if(!r.ok) throw new Error(r.status);
-const recus=filtrerMessagesEfface(await r.json());
+const brutRecus=await r.json();
+enregistrerMessagesLocaux(s.user_id,brutRecus);   // copie dans le téléphone (étape Local-First 1)
+const recus=filtrerMessagesEfface(brutRecus);
 if(c!==chatCourant) return; // on a changé de conversation entre-temps
 dernierChargementChat=Date.now();
 if(!incremental) chatLignes=recus;
