@@ -192,11 +192,34 @@ function fermerListe(){
 if(origineListe==='boutique') montrer('boutique'); else voirAccueil();
 }
 
+// Dessine la liste des conversations à partir de messages (du plus récent au plus ancien)
+function dessinerListeConversations(s,lignesMsg){
+const cible=document.getElementById('conv-corps');
+if(!cible) return false;
+conversations=grouperConversations(filtrerMessagesEfface(lignesMsg),s.user_id);
+afficherBadge(conversations.reduce((t,c)=>t+c.nonLus,0));
+cible.style.padding='0 14px';
+cible.innerHTML=vueConversationsListe(conversations.map((c,i)=>{
+const pers=interlocuteur(c,s.user_id);
+const d=c.dernier;
+return {i:i,nonLus:c.nonLus,avatar:donneesAvatar(pers),titre:pers.nom,quand:quandMsg(d.created_at),produit:c.produitNom||'',vous:d.expediteur_id===s.user_id,apercu:d.texte};
+}));
+return true;
+}
+
 async function rafraichirListe(){
 const s=await sessionValide();
 const zone=document.getElementById('conv-corps');
 if(!s||!s.user_id||!zone) return;
+let dessinee=false;
 try{
+// Local d'abord : la liste s'affiche tout de suite depuis le téléphone, le serveur complète ensuite (étape Local-First 3)
+const locales=await lireConversationsLocales(s.user_id);
+if(locales.length){
+if(!boutiquesCache.length) await Promise.race([chargerBoutiquesCache(),new Promise(r=>setTimeout(r,1500))]);   // pour avoir les noms des boutiques
+await Promise.race([chargerRestrictionsChat(s),new Promise(r=>setTimeout(r,1500))]);   // pour respecter « effacer la discussion »
+dessinee=dessinerListeConversations(s,locales);
+}
 if(!distants.length) await chargerProduits();
 const r=await Donnees.messages.toutes(s);
 if(!r.ok) throw new Error(r.status);
@@ -204,20 +227,12 @@ const lignesMsg=await r.json();
 enregistrerMessagesLocaux(s.user_id,lignesMsg);   // copie dans le téléphone (étape Local-First 1)
 signalerMessagesRecus(s,lignesMsg);
 await chargerRestrictionsChat(s);
-if(lignesMsg.some(m=>m.vendeur_id===s.user_id)) await chargerContactsAcheteurs(s);
-conversations=grouperConversations(filtrerMessagesEfface(lignesMsg),s.user_id);
-afficherBadge(conversations.reduce((t,c)=>t+c.nonLus,0));
-const cible=document.getElementById('conv-corps');
-if(!cible) return;
-cible.style.padding='0 14px';
-cible.innerHTML=vueConversationsListe(conversations.map((c,i)=>{
-const pers=interlocuteur(c,s.user_id);
-const d=c.dernier;
-return {i:i,nonLus:c.nonLus,avatar:donneesAvatar(pers),titre:pers.nom,quand:quandMsg(d.created_at),produit:c.produitNom||'',vous:d.expediteur_id===s.user_id,apercu:d.texte};
-}));
+const toutes=fusionnerMessages(locales,lignesMsg).reverse();   // historique du téléphone + dernières nouvelles du serveur
+if(toutes.some(m=>m.vendeur_id===s.user_id)) await chargerContactsAcheteurs(s);
+dessinee=dessinerListeConversations(s,toutes)||dessinee;
 }catch(e){
 const cible=document.getElementById('conv-corps');
-if(cible) cible.innerHTML=vueConversationsErreur();
+if(cible&&!dessinee) cible.innerHTML=vueConversationsErreur();   // pas d'erreur si le téléphone a déjà pu afficher la liste
 }
 }
 
@@ -288,6 +303,13 @@ function filtreConversation(c){
 return 'acheteur_id=eq.'+c.acheteurId+'&vendeur_id=eq.'+c.vendeurId;
 }
 
+// Fusionne deux listes de messages par identifiant (la 2e, venue du serveur, l'emporte : lu, distribué, supprimé) ; résultat du plus ancien au plus récent
+function fusionnerMessages(base,nouveaux){
+const parId=new Map((base||[]).map(m=>[m.id,m]));
+(nouveaux||[]).forEach(m=>{parId.set(m.id,m);});
+return [...parId.values()].sort((x,y)=>String(x.created_at).localeCompare(String(y.created_at)));
+}
+
 function cleCacheChat(c){return 'niohub_chat_'+c.acheteurId+'_'+c.vendeurId;}
 function sauverCacheChat(c){try{localStorage.setItem(cleCacheChat(c),JSON.stringify(chatLignes.slice(-60)));}catch(e){}}
 function lireCacheChat(c){try{return JSON.parse(localStorage.getItem(cleCacheChat(c))||'null');}catch(e){return null;}}
@@ -307,6 +329,12 @@ const c=chatCourant;
 if(!c) return;
 const s=await sessionValide();
 if(!s||!s.user_id) return;
+if(initial){
+// Local d'abord : la discussion s'affiche tout de suite depuis le téléphone, le serveur complète ensuite (étape Local-First 3)
+const locales=filtrerMessagesEfface(await lireMessagesLocaux(s.user_id,c.acheteurId,c.vendeurId));
+if(c!==chatCourant) return;
+if(locales.length){chatLignes=locales;chatSignature='';recomposerChat(true);}
+}
 try{
 // Après le premier chargement, on ne demande que les messages récents (plus rapide, moins de données)
 // Après le premier chargement : on relit les 40 derniers messages (nouveaux, lus, supprimés) et on les fusionne
@@ -318,12 +346,7 @@ enregistrerMessagesLocaux(s.user_id,brutRecus);   // copie dans le téléphone (
 const recus=filtrerMessagesEfface(brutRecus);
 if(c!==chatCourant) return; // on a changé de conversation entre-temps
 dernierChargementChat=Date.now();
-if(!incremental) chatLignes=recus;
-else{
-const parId=new Map(chatLignes.map(m=>[m.id,m]));
-recus.forEach(m=>{parId.set(m.id,m);});
-chatLignes=[...parId.values()].sort((x,y)=>String(x.created_at).localeCompare(String(y.created_at)));
-}
+chatLignes=fusionnerMessages(chatLignes,recus);   // le téléphone garde tout l'historique, le serveur met à jour
 const lignes=chatLignes;
 const sig=lignes.map(m=>m.id+':'+m.lu+':'+(m.distribue?1:0)+':'+(m.supprime?1:0)).join(',');
 if(initial||sig!==chatSignature){
@@ -344,8 +367,7 @@ if(lignes.some(m=>m.expediteur_id!==s.user_id&&!m.lu)) await marquerLus(s,c,lign
 }catch(e){
 if(initial&&c===chatCourant){
 // Pas de connexion : on montre la dernière version gardée sur le téléphone, avec les messages en attente
-const cache=lireCacheChat(c);
-if(cache&&cache.length) chatLignes=cache;
+if(!chatLignes.length){const cache=lireCacheChat(c);if(cache&&cache.length) chatLignes=cache;}   // seulement si la base du téléphone n'a rien donné
 if(chatLignes.length||pendingPourChat().length) recomposerChat(true);
 else document.getElementById('chat-fil').innerHTML=vueChatErreur();
 }
@@ -357,6 +379,7 @@ try{
 const r=await Donnees.messages.marquerLus(s,filtreConversation(c));
 if(r.ok){
 lignes.forEach(m=>{if(m.expediteur_id!==s.user_id){m.lu=true;m.distribue=true;}});
+enregistrerMessagesLocaux(s.user_id,lignes);   // la copie du téléphone suit (sinon la pastille réapparaîtrait un instant)
 chatSignature=lignes.map(m=>m.id+':'+m.lu+':'+(m.distribue?1:0)+':'+(m.supprime?1:0)).join(',');
 majNonLus();
 }
@@ -698,7 +721,7 @@ try{
 const r=await Donnees.messages.supprimer(s,id);
 if(!r.ok) throw new Error(r.status);
 const m=chatLignes.find(x=>String(x.id)===String(id));
-if(m){m.supprime=true;m.texte='Message supprimé';}
+if(m){m.supprime=true;m.texte='Message supprimé';enregistrerMessagesLocaux(s.user_id,[m]);}   // le texte disparaît aussi du téléphone
 }catch(e){echecs++;}
 }
 }

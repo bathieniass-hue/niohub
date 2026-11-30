@@ -1,6 +1,6 @@
 // Messages gardés dans le téléphone (IndexedDB, base « niohub_messages »).
-// ÉTAPE 1 du Local-First : on COPIE seulement chaque message reçu du serveur, un par un, rangé par identifiant.
-// Rien ne lit encore cette base pour l'affichage : le comportement de l'appli ne change pas.
+// ÉTAPE 1 du Local-First : on COPIE chaque message reçu du serveur, un par un, rangé par identifiant.
+// ÉTAPE 3 : l'affichage (liste des conversations et discussion) lit d'abord cette base, puis le serveur complète.
 // Aucune erreur ici ne doit jamais gêner la messagerie : tout est protégé par try/catch.
 // Doit être chargé APRÈS donnees-hors-ligne.js (il enveloppe effacerDonneesHorsLigne).
 
@@ -59,7 +59,7 @@ q.onerror=()=>res(0);
 }catch(e){return 0;}
 };
 
-// Messages gardés d'une discussion, du plus ancien au plus récent (pas encore utilisé par l'affichage)
+// Messages gardés d'une discussion, du plus ancien au plus récent (utilisé par l'affichage de la discussion)
 window.lireMessagesLocaux=async function(uid,acheteurId,vendeurId){
 try{
 const db=await ouvrirBaseMessages();
@@ -69,6 +69,21 @@ q.onsuccess=()=>res(q.result||[]);
 q.onerror=()=>res([]);
 });
 return lignes.map(x=>x.msg).sort((a,b)=>String(a.created_at).localeCompare(String(b.created_at)));
+}catch(e){return [];}
+};
+
+// Tous les messages gardés pour cette personne (toutes discussions), du plus récent au plus ancien :
+// sert à dessiner la liste des conversations depuis le téléphone (étape 3)
+window.lireConversationsLocales=async function(uid){
+try{
+if(!uid) return [];
+const db=await ouvrirBaseMessages();
+const lignes=await new Promise(res=>{
+const q=db.transaction('messages','readonly').objectStore('messages').index('uid').getAll(IDBKeyRange.only(uid));
+q.onsuccess=()=>res(q.result||[]);
+q.onerror=()=>res([]);
+});
+return lignes.map(x=>x.msg).sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
 }catch(e){return [];}
 };
 
