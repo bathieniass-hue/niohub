@@ -88,6 +88,8 @@ voirProduitChat:function(){return appeler('voirProduitDuChat');},
 ouvrirProduitId:function(id){return appeler('ouvrirParId',/^\d+$/.test(String(id))?Number(id):id);},
 menuChat:function(){return appeler('ouvrirMenuChat');},   // les trois points du haut (menu-chat.js)
 fermerMenuChat:function(){return appeler('fermerMenuChat');},
+annulerReponse:function(){return appeler('annulerReponse');},
+allerAuMessage:function(id){return appeler('allerAuMessage',id);},
 voirContactChat:function(){return appeler('voirContactChat');},
 effacerDiscussion:function(){return appeler('effacerDiscussion');},
 basculerBlocage:function(){return appeler('basculerBlocage');},

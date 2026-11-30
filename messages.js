@@ -241,6 +241,7 @@ async function ouvrirChat(ctx,origine){
 const s=await sessionValide();
 if(!s||!s.user_id){bandeau('Connectez-vous dans Profil pour envoyer un message.');montrer('profil');return;}
 annulerSelection();
+reponseChat=null;
 chatMoi=s.user_id;
 chatCourant=Object.assign({},ctx);
 chatOrigine=origine;
@@ -293,7 +294,7 @@ function lireCacheChat(c){try{return JSON.parse(localStorage.getItem(cleCacheCha
 function pendingPourChat(){
 const c=chatCourant;
 if(!c) return [];
-return fileMessages.filter(q=>q.acheteur_id===c.acheteurId&&q.vendeur_id===c.vendeurId).map(q=>({id:'attente-'+q.cle,texte:q.texte,created_at:q.created_at,expediteur_id:q.expediteur_id,produit_id:q.produit_id,produit:q.produit,_attente:true}));
+return fileMessages.filter(q=>q.acheteur_id===c.acheteurId&&q.vendeur_id===c.vendeurId).map(q=>({id:'attente-'+q.cle,texte:q.texte,created_at:q.created_at,expediteur_id:q.expediteur_id,produit_id:q.produit_id,produit:q.produit,citation:q.citation||null,_attente:true}));
 }
 function recomposerChat(descendre){
 chatMessages=chatLignes.concat(pendingPourChat());
@@ -384,6 +385,15 @@ if(r.status===400||r.status===404) distributionImpossible=true;
 }catch(e){ids.forEach(id=>idsDistribues.delete(id));}
 }
 
+// Le message cité dans une réponse : si l'original a été supprimé on ne montre plus son texte ; s'il n'est plus chargé, on garde la copie
+function citationAffichee(m){
+const ct=m.citation;
+if(!ct||typeof ct!=='object') return null;
+const orig=chatLignes.find(x=>String(x.id)===String(ct.id));
+const supprime=!!(orig&&orig.supprime);
+return {id:(orig&&!supprime)?String(ct.id):'',auteur:String(ct.de)===String(chatMoi)?'Vous':interlocuteur(chatCourant,chatMoi).nom,texte:supprime?'Message supprimé':String(ct.texte||'')};
+}
+
 function dessinerFil(descendre){
 const zone=document.getElementById('chat-fil');
 if(!zone) return;
@@ -404,7 +414,7 @@ const cle=m._attente?String(m.id).replace('attente-',''):String(m.id);
 if(m.supprime){
 lignes.push({type:'supprime',miens:miens,heure:heureMsg(m.created_at)});
 }else{
-lignes.push({type:'bulle',miens:miens,attente:!!m._attente,actionnable:miens,mid:cle,texte:typoFr(esc(m.texte)),heure:heureMsg(m.created_at),etat:miens?etatMessage(m):''});
+lignes.push({type:'bulle',miens:miens,attente:!!m._attente,actionnable:miens,mid:cle,texte:typoFr(esc(m.texte)),heure:heureMsg(m.created_at),etat:miens?etatMessage(m):'',citation:citationAffichee(m)});
 }
 });
 if(!chatMessages.length){
@@ -435,7 +445,9 @@ chatMoi=s.user_id;
 const session=lireSession()||{};
 champ.value='';
 ajusterChampChat();
-fileMessages.push({cle:Date.now()+'-'+Math.random().toString(36).slice(2,7),texte:texte,created_at:new Date().toISOString(),expediteur_id:chatMoi,expediteur:session.nom||'Client',produit_id:c.produitId,produit:c.produitNom||'',vendeur_id:c.vendeurId,acheteur_id:c.acheteurId});
+fileMessages.push({cle:Date.now()+'-'+Math.random().toString(36).slice(2,7),texte:texte,created_at:new Date().toISOString(),expediteur_id:chatMoi,expediteur:session.nom||'Client',produit_id:c.produitId,produit:c.produitNom||'',vendeur_id:c.vendeurId,acheteur_id:c.acheteurId,citation:reponseChat?{id:reponseChat.id,de:reponseChat.de,texte:reponseChat.texte}:null});
+reponseChat=null;
+majReponseChat();
 sauverFile();
 recomposerChat(true);
 champ.focus();
@@ -461,7 +473,7 @@ const s=await sessionValide();
 if(!s||!s.user_id||s.user_id!==q.expediteur_id){reessayer=true;break;}
 let r;
 try{
-r=await Donnees.messages.envoyer(s,{produit_id:q.produit_id,produit:q.produit||'',vendeur_id:q.vendeur_id,acheteur_id:q.acheteur_id,expediteur_id:q.expediteur_id,expediteur:q.expediteur||'Client',texte:q.texte});
+r=await Donnees.messages.envoyer(s,Object.assign({produit_id:q.produit_id,produit:q.produit||'',vendeur_id:q.vendeur_id,acheteur_id:q.acheteur_id,expediteur_id:q.expediteur_id,expediteur:q.expediteur||'Client',texte:q.texte},q.citation?{citation:q.citation}:{}));   // la colonne citation n'est envoyée que pour une vraie réponse
 }catch(e){reessayer=true;break;}
 if(r.ok){
 let ligne=null;
@@ -491,6 +503,7 @@ apresAccueil(viderFile,3000);
 
 function fermerChat(){
 annulerSelection();
+reponseChat=null;
 fermerMenuChat();
 fermerFeuilleChat();
 clearInterval(chatTimer);
@@ -682,3 +695,86 @@ recomposerChat(false);
 if(chatCourant) sauverCacheChat(chatCourant);
 if(echecs) bandeau(echecs===partis.length?'Suppression impossible. Vérifiez votre connexion.':echecs+' message(s) n’ont pas pu être supprimés.','erreur');
 }
+
+// ---------- répondre à un message ----------
+// Glisser un message vers la droite : une barre « Répondre à … » apparaît au-dessus du champ d'écriture ;
+// le message envoyé garde une citation (colonne messages.citation, voir supabase-messages-reponses.sql).
+let reponseChat=null;            // message cité : { id, de (auteur), texte }
+const SEUIL_REPONSE=56;          // distance de glissement qui déclenche la réponse
+
+function majReponseChat(){
+const page=document.getElementById('chat');
+if(!page) return;
+page.classList.toggle('repond',!!reponseChat);
+const nom=document.getElementById('chat-reponse-nom');
+const texte=document.getElementById('chat-reponse-texte');
+if(nom) nom.textContent=reponseChat?(String(reponseChat.de)===String(chatMoi)?'Vous':interlocuteur(chatCourant,chatMoi).nom):'';
+if(texte) texte.textContent=reponseChat?reponseChat.texte:'';
+ajusterChampChat();   // la barre change la hauteur de la zone d'écriture
+}
+
+function repondreAuMessage(mid){
+const m=chatLignes.find(x=>String(x.id)===String(mid));
+if(!m||m.supprime) return;
+reponseChat={id:m.id,de:m.expediteur_id,texte:String(m.texte||'').slice(0,200)};
+majReponseChat();
+const champ=document.getElementById('chat-texte');
+if(champ) champ.focus();
+}
+
+function annulerReponse(){
+reponseChat=null;
+majReponseChat();
+}
+
+// Toucher la citation dans une bulle : on retrouve le message d'origine
+function allerAuMessage(id){
+if(selectionChat.size) return;
+const bulle=Array.from(document.querySelectorAll('#chat-fil .bulle')).find(b=>b.getAttribute('data-mid')===String(id));
+if(!bulle) return;
+bulle.scrollIntoView({block:'center',behavior:'smooth'});
+bulle.classList.add('flash');
+setTimeout(function(){bulle.classList.remove('flash');},1300);
+}
+
+(function(){
+let g=null;
+function fin(){
+if(!g) return;
+g.bulle.style.transform='';
+g.bulle.classList.remove('glisse-rep','pret-rep');
+g=null;
+}
+document.addEventListener('pointerdown',function(e){
+if(e.pointerType==='mouse'&&e.button!==0) return;
+fin();
+if(selectionChat.size) return;
+const bulle=e.target&&e.target.closest?e.target.closest('#chat-fil .bulle'):null;
+if(!bulle||bulle.classList.contains('supprime')||bulle.classList.contains('attente')||!bulle.getAttribute('data-mid')) return;
+g={bulle:bulle,x:e.clientX,y:e.clientY,mode:'',dx:0};
+});
+document.addEventListener('pointermove',function(e){
+if(!g||g.mode==='vertical') return;
+const dx=e.clientX-g.x,dy=e.clientY-g.y;
+if(!g.mode){
+if(Math.abs(dx)<8&&Math.abs(dy)<8) return;
+if(dx>0&&dx>Math.abs(dy)*1.2){g.mode='horizontal';g.bulle.classList.add('glisse-rep');}
+else{g.mode='vertical';return;}
+}
+g.dx=Math.max(0,Math.min(dx,SEUIL_REPONSE+24));
+g.bulle.style.transform='translateX('+Math.round(g.dx*0.9)+'px)';
+g.bulle.classList.toggle('pret-rep',g.dx>=SEUIL_REPONSE);
+});
+function relacher(){
+if(!g) return;
+const declenche=g.mode==='horizontal'&&g.dx>=SEUIL_REPONSE;
+const mid=g.bulle.getAttribute('data-mid');
+fin();
+if(declenche){
+if(navigator.vibrate) navigator.vibrate(12);
+repondreAuMessage(mid);
+}
+}
+document.addEventListener('pointerup',relacher);
+document.addEventListener('pointercancel',relacher);
+})();

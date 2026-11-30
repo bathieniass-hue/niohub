@@ -35,7 +35,7 @@ function vueChatPage(){
 return `<div class="entete-ecran"><button class="retour-carre" id="chat-retour" data-action="fermerChat" aria-label="Retour">←</button><button class="retour-carre" id="chat-annuler" data-action="annulerSelection" aria-label="Annuler la sélection">←</button><div class="chat-avatar" id="chat-avatar"></div><span class="chat-compte" id="chat-compte"></span><span class="titre-ecran" id="chat-titre"></span><div class="chat-actions" id="chat-actions"></div><button type="button" class="chat-supprimer" data-action="supprimerSelection" aria-label="Supprimer les messages choisis"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/></svg></button><button type="button" class="chat-plus" data-action="menuChat" aria-label="Plus d’options"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button></div>
 <div id="chat-produit"></div>
 <div id="chat-fil"></div>
-<div class="chat-saisie"><div class="chat-erreur" id="chat-erreur"></div><div class="chat-bloque"><span>Contact bloqué.</span><button type="button" data-action="basculerBlocage">Débloquer</button></div><textarea id="chat-texte" rows="1" placeholder="Écrire un message…" maxlength="1000" autocomplete="off"></textarea><button id="chat-envoyer" class="chat-envoyer" data-action="envoyerChat" aria-label="Envoyer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg></button></div>`;
+<div class="chat-saisie"><div class="chat-erreur" id="chat-erreur"></div><div class="chat-bloque"><span>Contact bloqué.</span><button type="button" data-action="basculerBlocage">Débloquer</button></div><div class="chat-reponse"><div class="chat-reponse-corps"><div class="chat-reponse-nom" id="chat-reponse-nom"></div><div class="chat-reponse-texte" id="chat-reponse-texte"></div></div><button type="button" class="chat-reponse-fermer" data-action="annulerReponse" aria-label="Annuler la réponse">✕</button></div><textarea id="chat-texte" rows="1" placeholder="Écrire un message…" maxlength="1000" autocomplete="off"></textarea><button id="chat-envoyer" class="chat-envoyer" data-action="envoyerChat" aria-label="Envoyer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg></button></div>`;
 }
 
 // Produit dont on parle. d = { nom, prix, ouvrable, fond (valeur CSS prête) }
@@ -62,13 +62,14 @@ return '<svg class="coches'+(etat==='lu'?' lu':'')+'" viewBox="0 0 24 24" aria-l
 
 // Le fil. l = liste d'éléments :
 //  { type:'jour', texte } | { type:'sujet', texte, produitId ('' si non cliquable) }
-//  { type:'supprime', miens, heure } | { type:'bulle', miens, attente, actionnable (mon message : appui long = le choisir pour le supprimer), mid, texte (HTML prêt), heure, etat ('' si ce n'est pas mon message) }
+//  { type:'supprime', miens, heure } | { type:'bulle', miens, attente, actionnable (mon message : appui long = le choisir pour le supprimer), mid, texte (HTML prêt), heure, etat ('' si ce n'est pas mon message),
+//    citation (null, ou { id ('' si le message d'origine n'est plus là), auteur, texte } : le message auquel celui-ci répond) }
 // La bulle s'adapte à son texte ; l'heure (et les coches) se place en bas à droite, à côté du texte s'il y a de la place.
 function vueFilChat(l){
 return l.map(e=>{
 if(e.type==='jour') return '<div class="chat-jour">'+esc(e.texte)+'</div>';
 if(e.type==='sujet') return '<div class="chat-sujet'+(e.produitId?' cliquable':'')+'"><span'+(e.produitId?' data-action="ouvrirProduitId" data-arg="'+esc(e.produitId)+'"':'')+'>À propos de : '+esc(e.texte)+'</span></div>';
 if(e.type==='supprime') return '<div class="bulle '+(e.miens?'moi':'autre')+' supprime"><i>Message supprimé</i><span class="bulle-meta"><span class="bulle-heure">'+esc(e.heure)+'</span></span></div>';
-return '<div class="bulle '+(e.miens?'moi':'autre')+(e.attente?' attente':'')+(e.actionnable?' touchable':'')+'"'+(e.actionnable?' data-mid="'+esc(e.mid)+'" data-attente="'+(e.attente?'1':'')+'"':'')+'><span class="bulle-txt">'+e.texte+'</span><span class="bulle-meta"><span class="bulle-heure">'+esc(e.heure)+'</span>'+(e.etat?vueCoches(e.etat):'')+'</span></div>';
+return '<div class="bulle '+(e.miens?'moi':'autre')+(e.attente?' attente':'')+(e.actionnable?' touchable':'')+'"'+(e.actionnable?' data-attente="'+(e.attente?'1':'')+'"':'')+' data-mid="'+esc(e.mid)+'">'+(e.citation?'<div class="bulle-citation'+(e.citation.id?' cliquable':'')+'"'+(e.citation.id?' data-action="allerAuMessage" data-arg="'+esc(e.citation.id)+'"':'')+'><div class="bulle-citation-nom">'+esc(e.citation.auteur)+'</div><div class="bulle-citation-texte">'+esc(e.citation.texte)+'</div></div>':'')+'<span class="bulle-txt">'+e.texte+'</span><span class="bulle-meta"><span class="bulle-heure">'+esc(e.heure)+'</span>'+(e.etat?vueCoches(e.etat):'')+'</span></div>';
 }).join('');
 }
