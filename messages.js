@@ -391,7 +391,8 @@ const ct=m.citation;
 if(!ct||typeof ct!=='object') return null;
 const orig=chatLignes.find(x=>String(x.id)===String(ct.id));
 const supprime=!!(orig&&orig.supprime);
-return {id:(orig&&!supprime)?String(ct.id):'',auteur:String(ct.de)===String(chatMoi)?'Vous':interlocuteur(chatCourant,chatMoi).nom,texte:supprime?'Message supprimé':String(ct.texte||'')};
+const moi=String(ct.de)===String(chatMoi);
+return {id:(orig&&!supprime)?String(ct.id):'',auteur:moi?'Vous':interlocuteur(chatCourant,chatMoi).nom,moi:moi,texte:supprime?'Message supprimé':String(ct.texte||'')};
 }
 
 function dessinerFil(descendre){

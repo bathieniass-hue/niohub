@@ -11,10 +11,11 @@ profils:{titre:'Profils',img:[]},
 commandes:{titre:'Commandes',img:[]},
 avis:{titre:'Avis',img:[]},
 messages:{titre:'Messages',img:[]},
-notifications_nio:{titre:'Messages envoyés',img:[]}
+notifications_nio:{titre:'Messages envoyés',img:[]},
+signalements:{titre:'Signalements',img:[]}
 };
 const SANS_MODIF=['id','created_at','updated_at'];
-const LIBELLE_DATE={produits:'Publié le',boutiques:'Créée le',profils:'Inscrit le',commandes:'Passée le',avis:'Publié le',messages:'Envoyé le',notifications_nio:'Envoyé le'};
+const LIBELLE_DATE={produits:'Publié le',boutiques:'Créée le',profils:'Inscrit le',commandes:'Passée le',avis:'Publié le',messages:'Envoyé le',notifications_nio:'Envoyé le',signalements:'Reçu le'};
 
 // ---------- petits outils ----------
 function h(tag,attrs,...enfants){
@@ -126,8 +127,8 @@ h('a',{class:'bouton',href:'index.html'},'Ouvrir NioHub')
 }
 
 // ---------- nouveautés : pastilles chiffrées qui disparaissent à l'ouverture ----------
-const SURVEILLES=['produits','boutiques','profils','commandes','avis'];
-const NOMS_NOUVEAUX={produits:['nouveau produit','nouveaux produits'],boutiques:['nouvelle boutique','nouvelles boutiques'],profils:['nouveau profil','nouveaux profils'],commandes:['nouvelle commande','nouvelles commandes'],avis:['nouvel avis','nouveaux avis'],support:['nouveau message client','nouveaux messages clients']};
+const SURVEILLES=['produits','boutiques','profils','commandes','avis','signalements'];
+const NOMS_NOUVEAUX={produits:['nouveau produit','nouveaux produits'],boutiques:['nouvelle boutique','nouvelles boutiques'],profils:['nouveau profil','nouveaux profils'],commandes:['nouvelle commande','nouvelles commandes'],avis:['nouvel avis','nouveaux avis'],signalements:['nouveau signalement','nouveaux signalements'],support:['nouveau message client','nouveaux messages clients']};
 let nouveaux={produits:0,boutiques:0,profils:0,commandes:0,avis:0,support:0};
 let nouveauxPrecedent=null;
 let majEnCours=false;
@@ -170,7 +171,7 @@ majEnCours=true;
 try{
 const vu=lireVuAdmin();
 let change=false;
-const res={produits:0,boutiques:0,profils:0,commandes:0,avis:0,support:0};
+const res={produits:0,boutiques:0,profils:0,commandes:0,avis:0,signalements:0,support:0};
 for(const t of SURVEILLES){
 if(vu[t]===undefined){
 // première fois : on ne signale pas tout l'ancien comme nouveau
@@ -323,12 +324,14 @@ const nombres=await Promise.all(cles.map(compter));
 const clients=await compter('support_messages','expediteur_admin=eq.false&lu=eq.false');
 const attente=await compter('boutiques','statut=eq.en_attente');
 const suspendues=await compter('boutiques','statut=eq.suspendue');
+const signalesATraiter=await compter('signalements','traite=eq.false');
 const cartes=cles.map((k,i)=>h('button',{class:'compteur',onclick:()=>ouvrirOnglet(k)},h('b',null,nombres[i]===null?'?':nombres[i]),h('span',null,TABLES[k].titre),NOMS_NOUVEAUX[k]?h('span',{class:'pastille-carte','data-pastille':k,hidden:'true'},'0'):null));
 if(clients!==null) cartes.unshift(h('button',{class:'compteur',onclick:()=>ouvrirOnglet('support')},h('b',{style:clients?'color:#E0A52E':''},clients),h('span',null,'Messages clients à lire'),h('span',{class:'pastille-carte','data-pastille':'support',hidden:'true'},'0')));
 if(attente!==null){
 cartes.unshift(h('button',{class:'compteur',onclick:()=>ouvrirOnglet('boutiques','statut=eq.suspendue','Boutiques suspendues')},h('b',null,suspendues),h('span',null,'Boutiques suspendues')));
 cartes.unshift(h('button',{class:'compteur',onclick:()=>ouvrirOnglet('boutiques','statut=eq.en_attente','Boutiques à valider')},h('b',{style:attente?'color:#E0A52E':''},attente),h('span',null,'Boutiques à valider')));
 }
+if(signalesATraiter!==null) cartes.unshift(h('button',{class:'compteur',onclick:()=>ouvrirOnglet('signalements','traite=eq.false','Signalements à traiter')},h('b',{style:signalesATraiter?'color:#E0A52E':''},signalesATraiter),h('span',null,'Signalements à traiter')));
 c.replaceChildren(h('div',{class:'grille'},cartes));
 afficherPastilles();
 }
@@ -343,11 +346,13 @@ boutique_validee:nom=>['Boutique validée','Bonjour,\n\nBonne nouvelle : votre b
 numero_valide:nom=>['Numéro vérifié','Bonjour,\n\nVotre numéro de téléphone est vérifié pour votre boutique « '+nom+' ».\nL\'équipe NioHub'],
 boutique_supprimee:nom=>['Boutique supprimée','Bonjour,\n\nVotre boutique « '+nom+' » a été supprimée de NioHub par notre équipe.\nMotif : '+SIGNATURE],
 avis_supprime:nom=>['Avis supprimé','Bonjour,\n\nVotre avis sur « '+nom+' » a été supprimé par notre équipe.\nMotif : '+SIGNATURE],
-message:()=>['Message de NioHub','Bonjour,\n\n\n\nL\'équipe NioHub']
+message:()=>['Message de NioHub','Bonjour,\n\n\n\nL\'équipe NioHub'],
+avertissement:()=>['Avertissement de NioHub','Bonjour,\n\nNous avons reçu un signalement concernant votre comportement sur NioHub. Merci de respecter les autres utilisateurs : pas de spam, pas d\'arnaque, pas de propos déplacés.\nSans changement de votre part, votre compte pourra être limité.'+SIGNATURE]
 };
 function destinataireDe(table,r){
 if(table==='avis') return r.acheteur_id||null;
 if(table==='produits'||table==='boutiques'||table==='profils') return r.user_id||null;
+if(table==='signalements') return r.signale_id||null;   // la personne signalée
 return null;
 }
 // Fenêtre : le message est déjà écrit, on peut le modifier. Renvoie {texte} (à envoyer), {texte:null} (continuer sans message) ou null (annuler).
@@ -699,6 +704,7 @@ supportTimer=setInterval(()=>{if(!f.hidden&&document.visibilityState==='visible'
 // ---------- listes ----------
 const STATUTS={validee:'Validée',en_attente:'En attente',suspendue:'Suspendue'};
 function resume(table,r){
+if(table==='signalements') return {titre:court(r.motif||'Signalement',60),sous:r.traite?'✓ Traité':'● À traiter'};
 const titre=r.nom||r.produit||r.titre||r.email||r.statut||('#'+court(r.id||r.user_id||'',8));
 const champs=table==='produits'?['prix','categorie','etat']:table==='boutiques'?['statut','adresse','ville','telephone']:table==='profils'?['telephone','adresse','email']:table==='commandes'?['statut','total','prix','mode_livraison']:table==='avis'?['note','texte']:table==='notifications_nio'?['texte']:['expediteur','texte'];
 const sous=champs.filter(k=>r[k]!==undefined&&r[k]!==null&&r[k]!=='').map(k=>k==='prix'||k==='total'?prixTexte(r[k]):(k==='statut'&&table==='boutiques'?(STATUTS[r[k]]||r[k]):String(r[k]))).join(' · ');
@@ -766,6 +772,7 @@ c.replaceChildren(
 h('div',{class:'barre'},h('input',{type:'search',placeholder:'Rechercher dans '+TABLES[t].titre.toLowerCase()+'…',value:etat.recherche,oninput:e=>{etat.recherche=e.target.value;majLignes();}})),
 (t==='boutiques'&&etat.lignes.length&&etat.lignes[0].statut===undefined)?panneauStatut():null,
 (t==='boutiques'&&etat.lignes.length&&etat.lignes[0].statut!==undefined&&!etat.filtre)?h('div',{class:'liens'},h('button',{onclick:()=>ouvrirOnglet('boutiques','statut=eq.en_attente','Boutiques à valider')},'À valider'),h('button',{onclick:()=>ouvrirOnglet('boutiques','statut=eq.suspendue','Boutiques suspendues')},'Suspendues')):null,
+(t==='signalements'&&!etat.filtre)?h('div',{class:'liens'},h('button',{onclick:()=>ouvrirOnglet('signalements','traite=eq.false','Signalements à traiter')},'À traiter'),h('button',{onclick:()=>ouvrirOnglet('signalements','traite=eq.true','Signalements traités')},'Traités')):null,
 etat.filtre?h('div',{class:'filtre-actif'},h('span',null,etat.libelleFiltre||'Liste filtrée'),h('button',{onclick:()=>ouvrirOnglet(t)},'Tout afficher')):null,
 h('div',{id:'lignes'}),
 h('div',{id:'pied'})
@@ -823,6 +830,21 @@ return 'texte';
 function liensFiche(table,r){
 const l=[];
 const uid=r.user_id;
+if(table==='signalements'){
+l.push([r.traite?'Rouvrir le signalement':'Marquer comme traité',()=>basculerTraite(r)]);
+if(r.acheteur_id&&r.vendeur_id) l.push(['La discussion',()=>{fermerFiche();ouvrirOnglet('messages','acheteur_id=eq.'+r.acheteur_id+'&vendeur_id=eq.'+r.vendeur_id,'Discussion signalée');}]);
+if(r.signale_id){
+l.push(['Profil signalé',()=>{fermerFiche();ouvrirOnglet('profils','user_id=eq.'+r.signale_id,'Personne signalée');}]);
+l.push(['Sa boutique',()=>{fermerFiche();ouvrirOnglet('boutiques','user_id=eq.'+r.signale_id,'Boutique de la personne signalée');}]);
+l.push(['Ses produits',()=>{fermerFiche();ouvrirOnglet('produits','user_id=eq.'+r.signale_id,'Produits de la personne signalée');}]);
+}
+if(r.auteur_id) l.push(['Profil de l\'auteur',()=>{fermerFiche();ouvrirOnglet('profils','user_id=eq.'+r.auteur_id,'Auteur du signalement');}]);
+if(r.signale_id) l.push(['Avertir la personne signalée',async()=>{
+const m=await preparerMessage(table,r,'avertissement',{titre:'Avertissement à la personne signalée',oui:'Envoyer'});
+if(m&&m.texte) await envoyerNotifNio(m.userId,'message','Message de NioHub',m.texte,'');
+}]);
+return l;
+}
 if(destinataireDe(table,r)) l.push(['Envoyer un message',async()=>{
 const m=await preparerMessage(table,r,'message',{titre:'Message à l\'utilisateur',oui:'Envoyer'});
 if(m&&m.texte) await envoyerNotifNio(m.userId,'message','Message de NioHub',m.texte,'');
@@ -839,6 +861,34 @@ if(table==='commandes'||table==='avis'||table==='messages'){
 if(r.produit_id) l.push(['Le produit',()=>{fermerFiche();ouvrirOnglet('produits','id=eq.'+r.produit_id,'Produit concerné');}]);
 }
 return l;
+}
+// Signalement : les derniers messages joints, lisibles (l'auteur du signalement à droite, la personne signalée en surbrillance)
+function carteSignalement(r){
+const extrait=Array.isArray(r.extrait)?r.extrait:[];
+const zone=h('div',{class:'extrait'});
+if(!extrait.length) zone.append(h('p',{class:'vide'},'Aucun message joint.'));
+extrait.forEach(m=>zone.append(h('div',{class:'extrait-ligne '+(m.de==='moi'?'auteur':'signale')},
+h('small',null,(m.de==='moi'?'Auteur du signalement':'Personne signalée')+(m.le?' · '+quand(m.le):'')),
+m.texte?String(m.texte):h('i',null,'Message supprimé'))));
+return h('div',{class:'champ'},h('label',null,'derniers messages de la discussion'),zone);
+}
+async function basculerTraite(r){
+try{
+const r2=await api('signalements?id=eq.'+encodeURIComponent(r.id),{methode:'PATCH',corps:{traite:!r.traite},entetes:{Prefer:'return=representation'}});
+if(!r2.ok){const t=await r2.text();throw new Error(t.slice(0,160));}
+const res=await r2.json();
+if(!res.length){toast('Rien n\'a été modifié : droits administrateur manquants ?',true);return;}
+Object.assign(r,res[0]);
+const i=etat.lignes.findIndex(x=>x.id===r.id);
+if(i>=0) Object.assign(etat.lignes[i],res[0]);
+// dans une liste filtrée (À traiter / Traités), la ligne qui ne correspond plus disparaît
+if(etat.filtre&&etat.filtre.indexOf('traite=eq.')===0&&etat.filtre!=='traite=eq.'+String(r.traite)) etat.lignes=etat.lignes.filter(x=>x.id!==r.id);
+toast(r.traite?'Signalement marqué comme traité':'Signalement rouvert');
+fermerFiche();
+if(etat.table==='signalements') majLignes();
+}catch(e){
+toast('Changement impossible : '+(e.message||'erreur'),true);
+}
 }
 async function changerStatut(table,r,statut){
 const pk=cle(table,r);
@@ -1086,11 +1136,13 @@ const liens=liensFiche(table,r);
 if(liens.length) corps.append(h('div',{class:'liens'},liens.map(([t,fn])=>h('button',{onclick:fn},t))));
 if(table==='boutiques') corps.append(carteVerification(r));
 if(r.created_at) corps.append(h('div',{class:'date-fiche'},(LIBELLE_DATE[table]||'Le')+' '+quand(r.created_at)));
+if(table==='signalements') corps.append(carteSignalement(r));
 const verrou=h('label',{class:'deverrouille'},h('input',{type:'checkbox',onchange:e=>{deverrouille=e.target.checked;majVerrous();}}),'Modifier aussi les identifiants (user_id, produit_id…)');
 corps.append(verrou);
 Object.keys(r).forEach(k=>{
 const v=r[k];
 if(table==='produits'&&k==='photos') return; // géré avec la photo principale
+if(table==='signalements'&&k==='extrait') return; // montré plus haut, en clair
 // Photos : zone avec « Changer » / « Supprimer »
 if(estChampImage(k,v)||(table==='produits'&&k==='photo')){
 let urls=[v];

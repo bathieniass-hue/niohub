@@ -117,3 +117,10 @@ nav{padding-top:12px}
 .dialogue-texte{width:100%;border-radius:12px;border:1px solid var(--bord);background:var(--carte);color:var(--texte);padding:12px;font-size:16px;font-family:inherit;line-height:1.45;resize:vertical;min-height:170px}
 .dialogue-pied{flex-wrap:wrap}
 .dialogue-pied button{min-width:calc(50% - 5px)}
+
+/* Signalements : derniers messages joints */
+.extrait{max-height:320px;overflow:auto;padding:8px;border:1px solid var(--bord);border-radius:12px;background:var(--carte)}
+.extrait-ligne{max-width:92%;margin:4px 0;padding:6px 10px;border-radius:10px;font-size:14px;line-height:1.35;white-space:pre-wrap;overflow-wrap:anywhere}
+.extrait-ligne small{display:block;margin-bottom:2px;font-size:11px;color:var(--doux)}
+.extrait-ligne.auteur{margin-left:auto;background:#10301F}
+.extrait-ligne.signale{background:rgba(224,165,46,.12);border:1px solid rgba(224,165,46,.4)}
