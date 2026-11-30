@@ -26,24 +26,53 @@ basePromesse.catch(()=>{basePromesse=null;});
 return basePromesse;
 }
 
-// Copie une liste de messages du serveur. uid = personne connectée. Renvoie le nombre de messages copiés.
-window.enregistrerMessagesLocaux=async function(uid,lignes){
+// Copie une liste de messages du serveur. uid = personne connectée.
+// Renvoie {ecrits:[...], nouveaux:[...]} : « ecrits » = messages réellement écrits (comptés seulement quand l'écriture est terminée),
+// « nouveaux » = messages qui n'étaient pas encore sur ce téléphone. Sert à l'accusé de réception (étape Local-First 4a).
+window.enregistrerMessagesLocauxIds=async function(uid,lignes){
+const vide={ecrits:[],nouveaux:[]};
 try{
-if(!uid||!Array.isArray(lignes)||!lignes.length) return 0;
+if(!uid||!Array.isArray(lignes)||!lignes.length) return vide;
 const utiles=lignes.filter(m=>m&&m.id!==undefined&&m.id!==null&&!m._attente&&m.acheteur_id&&m.vendeur_id);
-if(!utiles.length) return 0;
+if(!utiles.length) return vide;
 const db=await ouvrirBaseMessages();
 return await new Promise(res=>{
 const t=db.transaction('messages','readwrite');
 const st=t.objectStore('messages');
+const nouveaux=new Set();
 utiles.forEach(m=>{
-st.put({cle:uid+'|'+m.id,uid:uid,id:m.id,conv:uid+'|'+m.acheteur_id+'|'+m.vendeur_id,date:m.created_at||'',msg:m});
+const cle=uid+'|'+m.id;
+const g=st.getKey(cle);
+g.onsuccess=()=>{
+if(g.result===undefined) nouveaux.add(m.id);
+st.put({cle:cle,uid:uid,id:m.id,conv:uid+'|'+m.acheteur_id+'|'+m.vendeur_id,date:m.created_at||'',msg:m});
+};
 });
-t.oncomplete=()=>res(utiles.length);
-t.onerror=()=>res(0);
-t.onabort=()=>res(0);
+t.oncomplete=()=>res({ecrits:Array.from(new Set(utiles.map(m=>m.id))),nouveaux:Array.from(nouveaux)});
+t.onerror=()=>res(vide);
+t.onabort=()=>res(vide);
 });
-}catch(e){return 0;}
+}catch(e){return vide;}
+};
+
+// Même chose, mais renvoie seulement le nombre de messages copiés (ancienne forme, gardée telle quelle)
+window.enregistrerMessagesLocaux=async function(uid,lignes){
+const r=await window.enregistrerMessagesLocauxIds(uid,lignes);
+return r.ecrits.length;
+};
+
+// Identifiant de CE téléphone (créé une fois, jamais effacé à la déconnexion : c'est l'appareil, pas le compte).
+// Renvoie '' si le téléphone ne peut pas le garder : dans ce cas aucun accusé n'est envoyé.
+window.idAppareilNioHub=function(){
+try{
+let id=localStorage.getItem('niohub_appareil_id_v1');
+if(!id){
+id='ap-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10)+Math.random().toString(36).slice(2,6);
+localStorage.setItem('niohub_appareil_id_v1',id);
+if(localStorage.getItem('niohub_appareil_id_v1')!==id) return '';
+}
+return id;
+}catch(e){return '';}
 };
 
 // Nombre de messages gardés pour cette personne (utile pour les tests)

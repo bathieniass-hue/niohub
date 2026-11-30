@@ -9,6 +9,12 @@ conversation(s,filtre,incremental){return Donnees._lire(s,'messages?select=*&'+f
 // Prévient l'expéditeur que ses messages sont arrivés sur mon téléphone (colonne distribue)
 marquerDistribues(s,ids){return Donnees._ecrire(s,'PATCH','messages?id=in.('+ids.join(',')+')&distribue=eq.false&expediteur_id=neq.'+s.user_id,{distribue:true},'return=minimal');},
 marquerLus(s,filtre){return Donnees._ecrire(s,'PATCH','messages?'+filtre+'&expediteur_id=neq.'+s.user_id+'&lu=eq.false',{lu:true},'return=minimal');},
+// Messages complets à partir de leurs identifiants (notifications : on ne connaît d'abord qu'une partie du message)
+parIds(s,ids){return Donnees._lire(s,'messages?select=*&id=in.('+ids.join(',')+')');},
+// Ce téléphone existe (une ligne par téléphone et par compte ; voir supabase-appareils-receptions.sql)
+enregistrerAppareil(s,appareilId){return Donnees._ecrire(s,'POST','appareils?on_conflict=user_id,id',{id:appareilId,user_id:s.user_id,vu_le:new Date().toISOString()},'resolution=merge-duplicates,return=minimal');},
+// Accusé de réception : ce téléphone a ENREGISTRÉ ces messages (un accusé par message et par téléphone, les doublons sont ignorés)
+accuser(s,appareilId,ids){return Donnees._ecrire(s,'POST','receptions?on_conflict=message_id,appareil_id',ids.map(id=>({message_id:id,appareil_id:appareilId,user_id:s.user_id})),'resolution=ignore-duplicates,return=minimal');},
 envoyer(s,corps){return Donnees._ecrire(s,'POST','messages',corps,'return=representation');},
 supprimer(s,id){return Donnees._rpc(s,'supprimer_mon_message',{p_id:String(id)});},
 contactsAcheteurs(s){return Donnees._rpc(s,'contacts_acheteurs');},

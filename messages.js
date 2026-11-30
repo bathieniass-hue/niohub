@@ -224,8 +224,7 @@ if(!distants.length) await chargerProduits();
 const r=await Donnees.messages.toutes(s);
 if(!r.ok) throw new Error(r.status);
 const lignesMsg=await r.json();
-enregistrerMessagesLocaux(s.user_id,lignesMsg);   // copie dans le téléphone (étape Local-First 1)
-signalerMessagesRecus(s,lignesMsg);
+await enregistrerEtConfirmer(s,lignesMsg);   // copie dans le téléphone, puis accusé de réception (étapes Local-First 1 et 4a)
 await chargerRestrictionsChat(s);
 const toutes=fusionnerMessages(locales,lignesMsg).reverse();   // historique du téléphone + dernières nouvelles du serveur
 if(toutes.some(m=>m.vendeur_id===s.user_id)) await chargerContactsAcheteurs(s);
@@ -342,7 +341,7 @@ const incremental=!initial&&chatLignes.length>0;
 const r=await Donnees.messages.conversation(s,filtreConversation(c),incremental);
 if(!r.ok) throw new Error(r.status);
 const brutRecus=await r.json();
-enregistrerMessagesLocaux(s.user_id,brutRecus);   // copie dans le téléphone (étape Local-First 1)
+await enregistrerEtConfirmer(s,brutRecus);   // copie dans le téléphone, puis accusé de réception (étapes Local-First 1 et 4a)
 const recus=filtrerMessagesEfface(brutRecus);
 if(c!==chatCourant) return; // on a changé de conversation entre-temps
 dernierChargementChat=Date.now();
@@ -394,7 +393,8 @@ if(m.distribue) return 'distribue';
 return 'envoye';
 }
 
-// Prévient les expéditeurs que leurs messages sont bien arrivés ici (une seule fois par message)
+// Prévient les expéditeurs que leurs messages sont bien arrivés ici (une seule fois par message).
+// À n'appeler qu'avec des messages DÉJÀ écrits dans le téléphone : voir enregistrerEtConfirmer plus bas.
 const idsDistribues=new Set();
 let distributionImpossible=false;   // la colonne « distribue » n'existe pas encore : on arrête d'essayer
 async function signalerMessagesRecus(s,lignes){
@@ -410,6 +410,80 @@ if(r.status===400||r.status===404) distributionImpossible=true;
 }
 }catch(e){ids.forEach(id=>idsDistribues.delete(id));}
 }
+
+// ---------- Accusé de réception par téléphone (étape Local-First 4a) ----------
+// Un message n'est « reçu » que lorsqu'il est ÉCRIT dans la base du téléphone (IndexedDB). Alors seulement :
+// (1) on prévient le serveur (table receptions : un accusé par message et par téléphone), (2) on coche « distribué » pour l'expéditeur.
+// Pour l'instant le serveur ne supprime encore rien : l'accusé prépare l'étape suivante.
+const CLE_ACKS='niohub_acks_v1';
+let acksEnAttente=[];       // accusés pas encore envoyés : {uid,id} (gardés même si on ferme l'appli, renvoyés plus tard)
+try{acksEnAttente=JSON.parse(localStorage.getItem(CLE_ACKS)||'[]')||[];}catch(e){acksEnAttente=[];}
+let acksEnCours=false;
+let receptionsImpossible=false;   // la table receptions n'existe pas encore (SQL pas exécuté) : on arrête d'essayer jusqu'au prochain rechargement
+let appareilEnregistre=false;
+const idsNonLusTraites=new Set();
+function sauverAcks(){try{localStorage.setItem(CLE_ACKS,JSON.stringify(acksEnAttente.slice(-2000)));}catch(e){}}
+
+async function envoyerAcks(s){
+if(receptionsImpossible||acksEnCours||!s||!s.user_id) return;
+const appareil=idAppareilNioHub();
+if(!appareil) return;
+const lot=acksEnAttente.filter(a=>a.uid===s.user_id).slice(0,200).map(a=>a.id);
+if(!lot.length) return;
+acksEnCours=true;
+let reussi=false;
+try{
+if(!appareilEnregistre){
+try{const ra=await Donnees.messages.enregistrerAppareil(s,appareil);if(ra.ok) appareilEnregistre=true;}catch(e){}
+}
+const r=await Donnees.messages.accuser(s,appareil,lot);
+if(r.ok){
+acksEnAttente=acksEnAttente.filter(a=>!(a.uid===s.user_id&&lot.includes(a.id)));
+sauverAcks();
+reussi=true;
+}else if(r.status===400||r.status===403||r.status===404){
+receptionsImpossible=true;   // SQL absent ou refusé : les accusés restent en attente, aucune perte
+}
+}catch(e){}
+finally{acksEnCours=false;}
+if(reussi&&acksEnAttente.some(a=>a.uid===s.user_id)) envoyerAcks(s);   // il en reste (plus de 200) : lot suivant
+}
+
+// Écrit les messages dans le téléphone, PUIS (et seulement si l'écriture a réussi) envoie l'accusé et la coche « distribué ».
+// Renvoie vrai si au moins un message a bien été écrit.
+async function enregistrerEtConfirmer(s,lignes){
+if(!s||!s.user_id||!Array.isArray(lignes)||!lignes.length) return false;
+const res=await enregistrerMessagesLocauxIds(s.user_id,lignes);
+if(!res.ecrits.length) return false;   // rien n'a été écrit : ni accusé, ni coche
+const ecrits=new Set(res.ecrits);
+const parId=new Map(lignes.map(m=>[m.id,m]));
+let ajoute=false;
+res.nouveaux.forEach(id=>{
+const m=parId.get(id);
+if(m&&m.expediteur_id!==s.user_id&&!acksEnAttente.some(a=>a.uid===s.user_id&&a.id===id)){acksEnAttente.push({uid:s.user_id,id:id});ajoute=true;}
+});
+if(ajoute) sauverAcks();
+envoyerAcks(s);
+signalerMessagesRecus(s,lignes.filter(m=>m&&ecrits.has(m.id)));
+return true;
+}
+
+// Notifications : les messages non lus ne sont d'abord connus qu'en partie. On les télécharge en entier, on les enregistre, puis on accuse.
+async function accuserNonLusRecus(s,ids){
+try{
+if(!s||!s.user_id) return;
+const nouveaux=(ids||[]).filter(id=>id&&!idsNonLusTraites.has(id)).slice(0,99);
+if(!nouveaux.length) return;
+const r=await Donnees.messages.parIds(s,nouveaux);
+if(!r.ok) return;
+const lignes=await r.json();
+if(await enregistrerEtConfirmer(s,lignes)) nouveaux.forEach(id=>idsNonLusTraites.add(id));
+}catch(e){}
+}
+
+// Les accusés en attente repartent dès que le réseau revient et un peu après le démarrage
+window.addEventListener('online',()=>{sessionValide().then(s=>envoyerAcks(s)).catch(()=>{});});
+apresAccueil(()=>{sessionValide().then(s=>envoyerAcks(s)).catch(()=>{});},4000);
 
 // Le message cité dans une réponse : si l'original a été supprimé on ne montre plus son texte ; s'il n'est plus chargé, on garde la copie
 function citationAffichee(m){

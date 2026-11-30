@@ -82,7 +82,7 @@ try{
 const r=await Donnees.messages.nonLusDetail(s,uid);
 if(r.ok){
 brutNotif.messages=await r.json();
-if(typeof signalerMessagesRecus==='function') signalerMessagesRecus(s,brutNotif.messages.map(m=>({id:m.id,expediteur_id:m.expediteur_id})));
+if(typeof accuserNonLusRecus==='function') accuserNonLusRecus(s,brutNotif.messages.map(m=>m.id));   // télécharge en entier, enregistre sur le téléphone, puis accuse (étape Local-First 4a)
 }
 }catch(e){}
 try{
