@@ -28,9 +28,10 @@ return basePromesse;
 
 // Copie une liste de messages du serveur. uid = personne connectée.
 // Renvoie {ecrits:[...], nouveaux:[...]} : « ecrits » = messages réellement écrits (comptés seulement quand l'écriture est terminée),
-// « nouveaux » = messages qui n'étaient pas encore sur ce téléphone. Sert à l'accusé de réception (étape Local-First 4a).
+// « nouveaux » = messages qui n'étaient pas encore sur ce téléphone, « devenusLus » = messages dont l'état « lu » est enregistré ici pour la première fois.
+// Sert à l'accusé de réception (étapes Local-First 4a et 5a).
 window.enregistrerMessagesLocauxIds=async function(uid,lignes){
-const vide={ecrits:[],nouveaux:[]};
+const vide={ecrits:[],nouveaux:[],devenusLus:[]};
 try{
 if(!uid||!Array.isArray(lignes)||!lignes.length) return vide;
 const utiles=lignes.filter(m=>m&&m.id!==undefined&&m.id!==null&&!m._attente&&m.acheteur_id&&m.vendeur_id);
@@ -40,15 +41,18 @@ return await new Promise(res=>{
 const t=db.transaction('messages','readwrite');
 const st=t.objectStore('messages');
 const nouveaux=new Set();
+const devenusLus=new Set();
 utiles.forEach(m=>{
 const cle=uid+'|'+m.id;
-const g=st.getKey(cle);
+const g=st.get(cle);
 g.onsuccess=()=>{
-if(g.result===undefined) nouveaux.add(m.id);
+const ancien=g.result;
+if(!ancien) nouveaux.add(m.id);
+if(m.lu===true&&(!ancien||!ancien.msg||ancien.msg.lu!==true)) devenusLus.add(m.id);
 st.put({cle:cle,uid:uid,id:m.id,conv:uid+'|'+m.acheteur_id+'|'+m.vendeur_id,date:m.created_at||'',msg:m});
 };
 });
-t.oncomplete=()=>res({ecrits:Array.from(new Set(utiles.map(m=>m.id))),nouveaux:Array.from(nouveaux)});
+t.oncomplete=()=>res({ecrits:Array.from(new Set(utiles.map(m=>m.id))),nouveaux:Array.from(nouveaux),devenusLus:Array.from(devenusLus)});
 t.onerror=()=>res(vide);
 t.onabort=()=>res(vide);
 });

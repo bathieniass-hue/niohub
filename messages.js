@@ -411,45 +411,62 @@ if(r.status===400||r.status===404) distributionImpossible=true;
 }catch(e){ids.forEach(id=>idsDistribues.delete(id));}
 }
 
-// ---------- Accusé de réception par téléphone (étape Local-First 4a) ----------
+// ---------- Accusé de réception par téléphone (étapes Local-First 4a et 5a) ----------
 // Un message n'est « reçu » que lorsqu'il est ÉCRIT dans la base du téléphone (IndexedDB). Alors seulement :
 // (1) on prévient le serveur (table receptions : un accusé par message et par téléphone), (2) on coche « distribué » pour l'expéditeur.
-// Pour l'instant le serveur ne supprime encore rien : l'accusé prépare l'étape suivante.
+// Pour MES messages envoyés : l'accusé part seulement quand mon téléphone a enregistré l'état « lu » (sinon je pourrais ne jamais voir les coches bleues).
+// Pour l'instant le serveur ne supprime encore rien : les accusés préparent la purge (étapes suivantes).
 const CLE_ACKS='niohub_acks_v1';
-let acksEnAttente=[];       // accusés pas encore envoyés : {uid,id} (gardés même si on ferme l'appli, renvoyés plus tard)
+let acksEnAttente=[];       // accusés pas encore envoyés : {uid,id} (message reçu) ou {uid,id,p:1} (mon message, déjà lu), gardés même si on ferme l'appli
 try{acksEnAttente=JSON.parse(localStorage.getItem(CLE_ACKS)||'[]')||[];}catch(e){acksEnAttente=[];}
 let acksEnCours=false;
-let receptionsImpossible=false;   // la table receptions n'existe pas encore (SQL pas exécuté) : on arrête d'essayer jusqu'au prochain rechargement
-let appareilEnregistre=false;
+let receptionsImpossible=false;        // la table receptions n'existe pas encore (SQL pas exécuté) : on arrête d'essayer jusqu'au prochain rechargement
+let acksExpediteurImpossible=false;    // le SQL de l'étape 5a n'est pas encore exécuté : les accusés de MES messages attendent
+let derniereDeclarationAppareil=0;
+let rattrapageEnCours=false;
 const idsNonLusTraites=new Set();
 function sauverAcks(){try{localStorage.setItem(CLE_ACKS,JSON.stringify(acksEnAttente.slice(-2000)));}catch(e){}}
+
+// Ce téléphone se déclare (ligne « appareils » + date « vu » rafraîchie au plus une fois toutes les 6 heures)
+async function assurerAppareil(s,appareil){
+if(Date.now()-derniereDeclarationAppareil<6*3600*1000) return;
+try{
+const r=await Donnees.messages.enregistrerAppareil(s,appareil);
+if(r.ok||r.status===404) derniereDeclarationAppareil=Date.now();   // 404 = table absente : inutile de réessayer toutes les secondes
+}catch(e){}
+}
 
 async function envoyerAcks(s){
 if(receptionsImpossible||acksEnCours||!s||!s.user_id) return;
 const appareil=idAppareilNioHub();
 if(!appareil) return;
-const lot=acksEnAttente.filter(a=>a.uid===s.user_id).slice(0,200).map(a=>a.id);
-if(!lot.length) return;
+if(!acksEnAttente.some(a=>a.uid===s.user_id)) return;
 acksEnCours=true;
-let reussi=false;
+let encore=false;
 try{
-if(!appareilEnregistre){
-try{const ra=await Donnees.messages.enregistrerAppareil(s,appareil);if(ra.ok) appareilEnregistre=true;}catch(e){}
-}
+await assurerAppareil(s,appareil);
+for(const propre of [false,true]){
+if(propre&&acksExpediteurImpossible) continue;
+const lot=acksEnAttente.filter(a=>a.uid===s.user_id&&!!a.p===propre).slice(0,200).map(a=>a.id);
+if(!lot.length) continue;
 const r=await Donnees.messages.accuser(s,appareil,lot);
 if(r.ok){
-acksEnAttente=acksEnAttente.filter(a=>!(a.uid===s.user_id&&lot.includes(a.id)));
+acksEnAttente=acksEnAttente.filter(a=>!(a.uid===s.user_id&&!!a.p===propre&&lot.includes(a.id)));
 sauverAcks();
-reussi=true;
+if(acksEnAttente.some(a=>a.uid===s.user_id&&!!a.p===propre)) encore=true;
+}else if(r.status===403&&propre){
+acksExpediteurImpossible=true;   // règle serveur de 5a absente : les accusés de mes messages restent en attente, aucune perte
 }else if(r.status===400||r.status===403||r.status===404){
-receptionsImpossible=true;   // SQL absent ou refusé : les accusés restent en attente, aucune perte
+receptionsImpossible=true;       // SQL absent ou refusé : les accusés restent en attente, aucune perte
+break;
+}
 }
 }catch(e){}
 finally{acksEnCours=false;}
-if(reussi&&acksEnAttente.some(a=>a.uid===s.user_id)) envoyerAcks(s);   // il en reste (plus de 200) : lot suivant
+if(encore&&!receptionsImpossible) envoyerAcks(s);   // il en reste (plus de 200) : lot suivant
 }
 
-// Écrit les messages dans le téléphone, PUIS (et seulement si l'écriture a réussi) envoie l'accusé et la coche « distribué ».
+// Écrit les messages dans le téléphone, PUIS (et seulement si l'écriture a réussi) prépare l'accusé et envoie la coche « distribué ».
 // Renvoie vrai si au moins un message a bien été écrit.
 async function enregistrerEtConfirmer(s,lignes){
 if(!s||!s.user_id||!Array.isArray(lignes)||!lignes.length) return false;
@@ -458,14 +475,50 @@ if(!res.ecrits.length) return false;   // rien n'a été écrit : ni accusé, ni
 const ecrits=new Set(res.ecrits);
 const parId=new Map(lignes.map(m=>[m.id,m]));
 let ajoute=false;
-res.nouveaux.forEach(id=>{
-const m=parId.get(id);
-if(m&&m.expediteur_id!==s.user_id&&!acksEnAttente.some(a=>a.uid===s.user_id&&a.id===id)){acksEnAttente.push({uid:s.user_id,id:id});ajoute=true;}
-});
+const ajouter=(id,propre)=>{
+if(!acksEnAttente.some(a=>a.uid===s.user_id&&a.id===id)){acksEnAttente.push(propre?{uid:s.user_id,id:id,p:1}:{uid:s.user_id,id:id});ajoute=true;}
+};
+res.nouveaux.forEach(id=>{const m=parId.get(id);if(m&&m.expediteur_id!==s.user_id) ajouter(id,false);});          // message reçu, enregistré pour la première fois
+(res.devenusLus||[]).forEach(id=>{const m=parId.get(id);if(m&&m.expediteur_id===s.user_id) ajouter(id,true);});   // mon message, « lu » enregistré pour la première fois
 if(ajoute) sauverAcks();
 envoyerAcks(s);
 signalerMessagesRecus(s,lignes.filter(m=>m&&ecrits.has(m.id)));
 return true;
+}
+
+// Envoie une liste d'accusés par lots de 200 : 'ok' | 'sql' (refusé : SQL absent) | 'reseau'
+async function envoyerAcksParLots(s,appareil,ids){
+for(let i=0;i<ids.length;i+=200){
+let r;
+try{r=await Donnees.messages.accuser(s,appareil,ids.slice(i,i+200));}catch(e){return 'reseau';}
+if(!r.ok) return (r.status===400||r.status===403||r.status===404)?'sql':'reseau';
+}
+return 'ok';
+}
+
+// Rattrapage, UNE SEULE FOIS par téléphone et par compte : les anciens messages (d'avant la 4a) qui sont réellement dans la base du téléphone sont accusés.
+// Un message absent de la base du téléphone n'est jamais accusé : il restera donc sur le serveur.
+async function rattraperAnciensAcks(s){
+if(receptionsImpossible||rattrapageEnCours||!s||!s.user_id) return;
+const cle='niohub_rattrapage_acks_v1_'+s.user_id;
+try{if(localStorage.getItem(cle)) return;}catch(e){return;}
+const appareil=idAppareilNioHub();
+if(!appareil) return;
+rattrapageEnCours=true;
+try{
+const locales=await lireConversationsLocales(s.user_id);
+const recus=locales.filter(m=>m.expediteur_id!==s.user_id).map(m=>m.id);
+const miens=locales.filter(m=>m.expediteur_id===s.user_id&&m.lu===true).map(m=>m.id);
+await assurerAppareil(s,appareil);
+const a=await envoyerAcksParLots(s,appareil,recus);
+if(a==='sql'){receptionsImpossible=true;return;}
+if(a!=='ok') return;
+const b=await envoyerAcksParLots(s,appareil,miens);
+if(b==='sql'){acksExpediteurImpossible=true;return;}
+if(b!=='ok') return;
+localStorage.setItem(cle,'1');   // tout est parti : on ne le refait plus
+}catch(e){}
+finally{rattrapageEnCours=false;}
 }
 
 // Notifications : les messages non lus ne sont d'abord connus qu'en partie. On les télécharge en entier, on les enregistre, puis on accuse.
@@ -481,9 +534,21 @@ if(await enregistrerEtConfirmer(s,lignes)) nouveaux.forEach(id=>idsNonLusTraites
 }catch(e){}
 }
 
-// Les accusés en attente repartent dès que le réseau revient et un peu après le démarrage
-window.addEventListener('online',()=>{sessionValide().then(s=>envoyerAcks(s)).catch(()=>{});});
-apresAccueil(()=>{sessionValide().then(s=>envoyerAcks(s)).catch(()=>{});},4000);
+// Au démarrage, au retour du réseau et quand l'appli revient au premier plan : déclarer le téléphone, rattraper, renvoyer les accusés en attente
+async function demarrerAcks(){
+try{
+const s=await sessionValide();
+if(!s||!s.user_id||receptionsImpossible) return;
+const appareil=idAppareilNioHub();
+if(!appareil) return;
+await assurerAppareil(s,appareil);
+await rattraperAnciensAcks(s);
+await envoyerAcks(s);
+}catch(e){}
+}
+window.addEventListener('online',()=>{demarrerAcks();});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible') demarrerAcks();});
+apresAccueil(demarrerAcks,4000);
 
 // Le message cité dans une réponse : si l'original a été supprimé on ne montre plus son texte ; s'il n'est plus chargé, on garde la copie
 function citationAffichee(m){
@@ -589,6 +654,7 @@ if(chatCourant){recomposerChat(false);chargerChat(false);}
 }else if(r.ok){
 let ligne=null;
 try{ligne=(await r.json())[0]||null;}catch(e){}
+if(ligne) await enregistrerMessagesLocauxIds(s.user_id,[ligne]);   // mon message est écrit sur MON téléphone tout de suite (étape Local-First 5a)
 fileMessages.shift();
 sauverFile();
 const c=chatCourant;
