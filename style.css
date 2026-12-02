@@ -886,3 +886,13 @@ nav.cache{transform:translateX(-50%) translateY(calc(100% + 40px));pointer-event
 .mm-fav{background-image:url(icones-favoris.png);background-size:48px 24px}
 .menu-mini .pastille-nav{top:0;left:calc(50% + 4px);min-width:18px;height:18px;padding:0 4px;border-radius:9px;font-size:10px;line-height:14px}
 
+/* Boutons de catégories : le cadre sombre de l'icône est prolongé pour contenir le nom */
+.filtre,body.sombre .filtre{height:28px;gap:5px;padding:0 10px 0 3px;border-radius:10px;background:#000;color:#EAF3EC;font-size:13px;box-shadow:none}
+.filtre.on,body.sombre .filtre.on{background:#0E6B47;color:#fff;box-shadow:none}
+.filtre .cat-ic,body:not(.sombre) .filtre .cat-ic{width:22px;height:22px;border-radius:7px;filter:none;background-image:url(icones-categories.png);background-size:242px 22px;background-position:calc(var(--i)*-22px) 0}
+.filtre.tout,body.sombre .filtre.tout{padding-left:10px}
+.filtre .cat-tout{stroke:#3BBF4B}
+.filtre.on .cat-tout{stroke:#fff}
+/* En défilant, les catégories ne touchent pas la barre de recherche */
+#haut.compact #filtres{margin-top:10px}
+

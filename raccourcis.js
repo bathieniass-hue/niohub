@@ -68,6 +68,9 @@ actif.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'});
 
 function choisirCategorie(c){
 categorieActive=c;
+// Changer de catégorie raccourcit la liste : la page remonte toute seule, mais ça ne doit pas faire revenir les raccourcis
+gardeParcours=Date.now()+1500;
+if(barreBasCachee){miniVisible=true;appliquerBarresBas();}
 dessinerFiltres();
 afficherGrille();
 centrerCategorieActive();
@@ -87,7 +90,7 @@ const HAUTEUR_MIN_BARRE=420;   // grande barre du bas : disparaît plus tard que
 const PAS_REMONTEE=36;         // remontée (en px) qui fait apparaître la petite barre
 const PAS_DESCENTE=24;         // descente (en px) qui la fait disparaître
 let dernierY=0,verrouBarre=0,montee=0,descente=0;
-let barreBasCachee=false,miniVisible=false;
+let barreBasCachee=false,miniVisible=false,gardeParcours=0;   // gardeParcours : jusqu'à cette heure, remonter en haut ne réinitialise pas (changement de catégorie)
 
 function basculerBarre(compact){
 const haut=document.getElementById('haut');
@@ -120,6 +123,7 @@ if(!haut||!acc||acc.style.display==='none') return;
 const y=window.scrollY;
 if(Date.now()<verrouBarre){dernierY=y;return;}
 if(y<=10){
+if(Date.now()<gardeParcours){dernierY=y;return;}
 if(haut.classList.contains('compact')||barreBasCachee||miniVisible) reinitialiserParcours();
 dernierY=y;
 return;
