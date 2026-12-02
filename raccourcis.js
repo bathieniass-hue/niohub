@@ -75,16 +75,42 @@ centrerCategorieActive();
 
 document.addEventListener('DOMContentLoaded',installerFiltres);
 
-// ---------- Barre du haut : repli au défilement ----------
+// ---------- Défilement de l'accueil : « parcours » ----------
+// En haut de page : en-tête + 4 raccourcis + grande barre du bas (Accueil, Boutique, Profil).
+// En descendant : les raccourcis disparaissent (après HAUTEUR_MIN_REPLI), puis la grande barre
+// (après HAUTEUR_MIN_BARRE, plus doucement). Ils ne reviennent PAS en remontant : ils ne reviennent
+// qu'une fois de retour tout en haut. En remontant un peu, une petite barre collée en bas
+// apparaît (Accueil, Favoris, Boutique, Messages, Profil) ; elle se cache en redescendant.
 const SEUIL_DEFILEMENT=8;
-const HAUTEUR_MIN_REPLI=120;
-let dernierY=0,verrouBarre=0;
+const HAUTEUR_MIN_REPLI=260;   // raccourcis : disparaissent après ce défilement (c'était 120)
+const HAUTEUR_MIN_BARRE=420;   // grande barre du bas : disparaît plus tard que les raccourcis
+const PAS_REMONTEE=36;         // remontée (en px) qui fait apparaître la petite barre
+const PAS_DESCENTE=24;         // descente (en px) qui la fait disparaître
+let dernierY=0,verrouBarre=0,montee=0,descente=0;
+let barreBasCachee=false,miniVisible=false;
 
 function basculerBarre(compact){
 const haut=document.getElementById('haut');
 if(!haut) return;
 haut.classList.toggle('compact',compact);
 verrouBarre=Date.now()+350;
+}
+
+// Affiche la bonne barre du bas selon l'état (uniquement sur l'accueil)
+function appliquerBarresBas(){
+const menu=document.getElementById('menu');
+const mini=document.getElementById('menu-mini');
+const surAccueil=vueCourante==='accueil';
+if(menu) menu.classList.toggle('cache',surAccueil&&barreBasCachee);
+if(mini) mini.classList.toggle('visible',surAccueil&&barreBasCachee&&miniVisible);
+}
+
+// Retour tout en haut : tout revient comme au départ
+function reinitialiserParcours(){
+const haut=document.getElementById('haut');
+if(haut&&haut.classList.contains('compact')) basculerBarre(false);
+barreBasCachee=false;miniVisible=false;montee=0;descente=0;dernierY=window.scrollY;
+appliquerBarresBas();
 }
 
 window.addEventListener('scroll',()=>{
@@ -94,26 +120,27 @@ if(!haut||!acc||acc.style.display==='none') return;
 const y=window.scrollY;
 if(Date.now()<verrouBarre){dernierY=y;return;}
 if(y<=10){
-if(haut.classList.contains('compact')) basculerBarre(false);
+if(haut.classList.contains('compact')||barreBasCachee||miniVisible) reinitialiserParcours();
 dernierY=y;
 return;
 }
 const dy=y-dernierY;
 if(Math.abs(dy)<SEUIL_DEFILEMENT) return;
-const compact=haut.classList.contains('compact');
-if(dy>0&&y>HAUTEUR_MIN_REPLI&&!compact) basculerBarre(true);
-else if(dy<0&&compact) basculerBarre(false);
+if(dy>0){montee=0;descente+=dy;}else{descente=0;montee-=dy;}
+if(dy>0&&y>HAUTEUR_MIN_REPLI&&!haut.classList.contains('compact')) basculerBarre(true);
+if(dy>0&&y>HAUTEUR_MIN_BARRE&&!barreBasCachee){barreBasCachee=true;appliquerBarresBas();}
+if(barreBasCachee){
+if(dy<0&&montee>=PAS_REMONTEE&&!miniVisible){miniVisible=true;appliquerBarresBas();}
+else if(dy>0&&descente>=PAS_DESCENTE&&miniVisible){miniVisible=false;appliquerBarresBas();}
+}
 dernierY=y;
 },{passive:true});
 
 const montrerAvantBarre=montrer;
 montrer=function(vue){
 montrerAvantBarre(vue);
-if(vue==='accueil'&&!restaurationScroll&&window.scrollY<=10){
-const h=document.getElementById('haut');
-if(h) h.classList.remove('compact');
-dernierY=0;
-}
+if(vue==='accueil'&&!restaurationScroll&&window.scrollY<=10) reinitialiserParcours();
+else appliquerBarresBas();   // autre écran : barres normales ; retour sur l'accueil à mi-parcours : on retrouve l'état d'avant
 };
 
 // ---------- Favoris ----------

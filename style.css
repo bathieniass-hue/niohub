@@ -867,3 +867,22 @@ body.sombre .btn2.danger{background:#2B1311;color:#FF8F80;border-color:transpare
 .cmd-det-badge{border-color:transparent !important;background:color-mix(in srgb,currentColor 14%,transparent)}
 .cmd-qte-badge{border-color:transparent;background:#0E6B47;color:#fff}
 body.sombre .cmd-qte-badge{background:#25D366;border-color:transparent;color:#04210F}
+
+/* Boutons de catégories (filtres de l'accueil) : moins hauts */
+.filtre{height:32px;padding:0 10px 0 4px;font-size:13.5px}
+.filtre .cat-ic{width:24px;height:24px;background-size:264px 24px;background-position:calc(var(--i)*-24px) 0}
+.filtre.tout{padding-left:10px}
+/* Grande barre du bas : disparaît doucement quand on parcourt les produits */
+nav{transition:transform .5s ease}
+nav.cache{transform:translateX(-50%) translateY(calc(100% + 40px));pointer-events:none}
+/* Petite barre collée en bas (apparaît en remontant un peu) */
+.menu-mini{position:fixed;left:50%;bottom:0;transform:translateX(-50%) translateY(110%);width:100%;max-width:430px;height:calc(52px + env(safe-area-inset-bottom,0px));padding:0 6px env(safe-area-inset-bottom,0px);box-sizing:border-box;display:flex;align-items:stretch;border-radius:16px 16px 0 0;background:linear-gradient(160deg,#10301F,#050B07);z-index:50;transition:transform .28s ease;pointer-events:none}
+.menu-mini.visible{transform:translateX(-50%);pointer-events:auto}
+.menu-mini button{position:relative;flex:1;margin:5px 2px;border:0;border-radius:12px;background:none;color:#A9C4B2;font-size:10px;font-weight:600;font-family:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0}
+.menu-mini button.on{background:rgba(80,220,90,.16);color:#fff}
+.mm-ic{width:24px;height:24px;flex:none;background-repeat:no-repeat;background-position:calc(var(--i)*-24px) 0}
+.mm-nav{background-image:url(icones-nav.png);background-size:72px 24px}
+.mm-acc{background-image:url(icones-accueil.png);background-size:72px 24px}
+.mm-fav{background-image:url(icones-favoris.png);background-size:48px 24px}
+.menu-mini .pastille-nav{top:0;left:calc(50% + 4px);min-width:18px;height:18px;padding:0 4px;border-radius:9px;font-size:10px;line-height:14px}
+
