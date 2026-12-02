@@ -805,3 +805,37 @@ body.sombre .cmd-det-val{color:#EAF3EC}
 #chat .chat-saisie{border-top:0}
 #chat .chat-saisie textarea{border:0}
 #chat .chat-saisie textarea:focus{border:0;outline:none}
+/* Répondre à un message : l'aperçu est DANS le bloc de saisie, au-dessus du texte (comme WhatsApp) */
+#chat .chat-champ{flex:1;min-width:0;display:flex;flex-direction:column;border-radius:26px;background:#fff;overflow:hidden}
+body.sombre #chat .chat-champ{background:#0F2418}
+#chat.repond .chat-champ{border-radius:22px}
+body #chat .chat-champ textarea{flex:0 0 auto;background:transparent !important;border:0}
+#chat .chat-champ .chat-reponse{flex:0 0 auto;margin:8px 8px 0}
+#chat.bloque .chat-champ{display:none}
+/* Écran de commande */
+.cmd-produit-carte{position:relative;display:flex;gap:14px;align-items:center;background:#fff;border:1px solid #EDE5D3;border-radius:18px;padding:14px;margin-top:4px}
+.cmd-produit-photo{width:104px;height:104px;flex-shrink:0;border-radius:16px;background-color:#D9B26F}
+.cmd-produit-infos{flex:1;min-width:0}
+.cmd-produit-nom{font-size:18px;font-weight:700;line-height:1.25;padding-right:64px;overflow-wrap:anywhere}
+.cmd-produit-total{font-size:26px;font-weight:800;color:#0E6B47;margin-top:6px;line-height:1.15}
+.cmd-produit-unite{font-size:12px;color:#6B6254;margin-top:2px}
+.cmd-produit-unite:empty{display:none}
+.cmd-qte-badge{position:absolute;top:10px;right:10px;min-width:48px;text-align:center;padding:3px 12px;border:2.5px solid #0E6B47;border-radius:12px;font-size:24px;font-weight:800;color:#0E6B47;line-height:1.2;background:#fff}
+.cmd-boutique{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid #EDE5D3;border-radius:14px;padding:12px;margin-top:10px}
+.cmd-boutique:empty{display:none}
+.cmd-boutique-corps{flex:1;min-width:0}
+.cmd-boutique-nom{font-size:16px;font-weight:700;overflow-wrap:anywhere}
+.cmd-boutique-ligne{font-size:13px;color:#6B6254;margin-top:2px;overflow-wrap:anywhere}
+.cmd-boutique-ligne span{display:inline-block;min-width:34px;font-weight:700;color:#8A7F6C}
+.cmd-stepper{display:flex;align-items:center;justify-content:center;gap:22px}
+.cmd-stepper button{width:56px;height:56px;border:0;border-radius:16px;background:#0E6B47;color:#fff;font-size:30px;font-weight:700;line-height:1;padding:0}
+.cmd-stepper button:disabled{background:#D6D2C8;color:#A39C8C}
+.cmd-stepper span{min-width:64px;text-align:center;font-size:28px;font-weight:800}
+body.sombre .cmd-produit-carte,body.sombre .cmd-boutique{background:#0F2418;border-color:#24472F;color:#EAF3EC}
+body.sombre .cmd-qte-badge{background:#0F2418;border-color:#3BBF4B;color:#3BBF4B}
+body.sombre .cmd-produit-total{color:#3BBF4B}
+body.sombre .cmd-produit-unite,body.sombre .cmd-boutique-ligne{color:#9DB5A5}
+body.sombre .cmd-boutique-ligne span{color:#7FA38B}
+body.sombre .cmd-stepper button{background:#25D366;color:#0B1A10}
+body.sombre .cmd-stepper button:disabled{background:#1B3325;color:#4F6A58}
+

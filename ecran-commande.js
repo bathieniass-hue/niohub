@@ -1,8 +1,14 @@
 // Écran « commande » : uniquement du HTML, aucune logique.
-// Les boutons déclarent leur intention avec data-action (voir liaisons.js).
+// Les boutons déclarent leur intention avec data-action (voir ecran-liaisons.js).
+// Le style : style.css (.cmd-produit-…, .cmd-boutique…, .cmd-stepper…).
 (window.Ecrans=window.Ecrans||{})['commande']=`<div id="commande" class="page">
 <header><button class="retour" data-action="retourFiche">←</button><span style="font-weight:bold">Commander</span><span></span></header>
-<div class="liste" style="margin-top:0"><b id="cmd-produit"></b></div>
+<div class="cmd-produit-carte">
+<div class="cmd-qte-badge" id="cmd-badge">×1</div>
+<div class="cmd-produit-photo" id="cmd-photo"></div>
+<div class="cmd-produit-infos"><div class="cmd-produit-nom" id="cmd-produit"></div><div class="cmd-produit-total" id="cmd-total"></div><div class="cmd-produit-unite" id="cmd-unite"></div></div>
+</div>
+<div class="cmd-boutique" id="cmd-boutique"></div>
 <label>Votre nom</label>
 <input id="cmd-nom" placeholder="Ex. Fatou Diop">
 <label>Téléphone</label>
@@ -10,7 +16,8 @@
 <label>Adresse de livraison</label>
 <input id="cmd-adresse" placeholder="Quartier, repère">
 <label>Quantité</label>
-<input id="cmd-quantite" type="number" inputmode="numeric" value="1" min="1">
+<div class="cmd-stepper"><button type="button" id="cmd-moins" data-action="qteMoins" aria-label="Diminuer la quantité">−</button><span id="cmd-qte-val">1</span><button type="button" id="cmd-plus" data-action="qtePlus" aria-label="Augmenter la quantité">+</button></div>
+<input type="hidden" id="cmd-quantite" value="1">
 <label>Paiement</label>
 <select id="cmd-paiement" style="width:100%;padding:12px;border:1px solid #E6DECB;border-radius:12px;background:#fff;font-size:15px">
 <option>À la livraison</option>
@@ -21,3 +28,11 @@
 <button class="btn" style="margin-top:14px" data-action="confirmerCommande">Confirmer la commande</button>
 </div>
 `;
+
+// Boutique du produit. d = { fond (valeur CSS prête), initiale, aLogo, nom, telephones (HTML déjà protégé, peut être vide), adresse }
+function vueCommandeBoutique(d){
+return `<div class="avatar" style="width:52px;height:52px;font-size:18px;background:${d.fond}">${d.aLogo?'':esc(d.initiale)}</div><div class="cmd-boutique-corps"><div class="cmd-boutique-nom">${esc(d.nom)}</div>${d.telephones?`<div class="cmd-boutique-ligne"><span>Tél.</span> ${d.telephones}</div>`:''}<div class="cmd-boutique-ligne"><span>Lieu</span> ${esc(d.adresse)}</div></div>`;
+}
+function vueCommandeBoutiqueChargement(){
+return '<div class="cmd-boutique-ligne">Chargement de la boutique…</div>';
+}
