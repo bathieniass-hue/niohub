@@ -198,7 +198,6 @@ const cible=document.getElementById('conv-corps');
 if(!cible) return false;
 conversations=grouperConversations(filtrerMessagesEfface(lignesMsg),s.user_id);
 afficherBadge(conversations.reduce((t,c)=>t+c.nonLus,0));
-cible.style.padding='0 14px';
 cible.innerHTML=vueConversationsListe(conversations.map((c,i)=>{
 const pers=interlocuteur(c,s.user_id);
 const d=c.dernier;
@@ -565,22 +564,25 @@ const zone=document.getElementById('chat-fil');
 if(!zone) return;
 const proche=window.innerHeight+window.scrollY>=document.body.scrollHeight-140;
 const lignes=[];
-let jourPrec='',sujetPrec=null;
+let jourPrec='',sujetPrec=null,auteurPrec=null;   // auteurPrec : qui a écrit le message d'avant (null = série interrompue)
 chatMessages.forEach(m=>{
 const j=jourMsg(m.created_at);
-if(j!==jourPrec){lignes.push({type:'jour',texte:j});jourPrec=j;}
+if(j!==jourPrec){lignes.push({type:'jour',texte:j});jourPrec=j;auteurPrec=null;}
 const sujet=m.produit_id?'p'+m.produit_id:'n:'+(m.produit||'');
 if(sujet!==sujetPrec&&(m.produit_id||m.produit)){
 const pr=m.produit_id&&distants.find(x=>x.id===m.produit_id);
 lignes.push({type:'sujet',texte:(pr&&pr.nom)||m.produit||'Produit',produitId:pr?String(m.produit_id):''});
+auteurPrec=null;
 }
 sujetPrec=sujet;
 const miens=m.expediteur_id===chatMoi;
+const premier=auteurPrec!==miens;   // 1er message d'une série du même auteur : il porte la queue de bulle
+auteurPrec=miens;
 const cle=m._attente?String(m.id).replace('attente-',''):String(m.id);
 if(m.supprime){
-lignes.push({type:'supprime',miens:miens,heure:heureMsg(m.created_at)});
+lignes.push({type:'supprime',miens:miens,premier:premier,heure:heureMsg(m.created_at)});
 }else{
-lignes.push({type:'bulle',miens:miens,attente:!!m._attente,actionnable:miens,mid:cle,texte:typoFr(esc(m.texte)),heure:heureMsg(m.created_at),etat:miens?etatMessage(m):'',citation:citationAffichee(m)});
+lignes.push({type:'bulle',miens:miens,premier:premier,attente:!!m._attente,actionnable:miens,mid:cle,texte:typoFr(esc(m.texte)),heure:heureMsg(m.created_at),etat:miens?etatMessage(m):'',citation:citationAffichee(m)});
 }
 });
 if(!chatMessages.length){

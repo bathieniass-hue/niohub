@@ -17,7 +17,7 @@ return '<a class="chat-action appel" href="'+d.tel+'" aria-label="Appeler">'+ICO
 
 // ----- liste des conversations -----
 function vueConversationsPage(){
-return '<div class="entete-ecran"><button class="retour-carre" data-action="fermerListe" aria-label="Retour">←</button><span class="titre-ecran">Messages</span></div><div id="conv-corps" class="liste" style="margin-top:6px">Chargement…</div>';
+return '<div class="entete-ecran"><button class="retour-carre" data-action="fermerListe" aria-label="Retour">←</button><span class="titre-ecran">Messages</span></div><div id="conv-corps" class="conv-liste"><div class="chat-vide">Chargement…</div></div>';
 }
 
 // l = [{ i, nonLus, avatar:{fond,initiale}, titre, quand, produit, vous (true si mon message), apercu }]
@@ -27,7 +27,7 @@ return l.map(c=>`<div class="conv${c.nonLus?' nonlu':''}" data-action="ouvrirCon
 }
 
 function vueConversationsErreur(){
-return 'Impossible de charger vos messages. Vérifiez votre connexion. <button class="auth-lien" style="width:auto;margin:0 0 0 6px" data-action="reessayerListe">Réessayer</button>';
+return '<div class="chat-vide">Impossible de charger vos messages. Vérifiez votre connexion. <button class="auth-lien" style="width:auto;margin:0 0 0 6px" data-action="reessayerListe">Réessayer</button></div>';
 }
 
 // ----- discussion -----
@@ -62,14 +62,14 @@ return '<svg class="coches'+(etat==='lu'?' lu':'')+'" viewBox="0 0 24 24" aria-l
 
 // Le fil. l = liste d'éléments :
 //  { type:'jour', texte } | { type:'sujet', texte, produitId ('' si non cliquable) }
-//  { type:'supprime', miens, heure } | { type:'bulle', miens, attente, actionnable (mon message : appui long = le choisir pour le supprimer), mid, texte (HTML prêt), heure, etat ('' si ce n'est pas mon message),
+//  { type:'supprime', miens, heure, premier } | { type:'bulle', miens, premier (true si c'est le 1er message d'une série du même auteur : la bulle a alors sa « queue » >), attente, actionnable (mon message : appui long = le choisir pour le supprimer), mid, texte (HTML prêt), heure, etat ('' si ce n'est pas mon message),
 //    citation (null, ou { id ('' si le message d'origine n'est plus là), auteur, moi (true si c'est mon message), texte } : le message auquel celui-ci répond) }
 // La bulle s'adapte à son texte ; l'heure (et les coches) se place en bas à droite, à côté du texte s'il y a de la place.
 function vueFilChat(l){
 return l.map(e=>{
 if(e.type==='jour') return '<div class="chat-jour">'+esc(e.texte)+'</div>';
 if(e.type==='sujet') return '<div class="chat-sujet'+(e.produitId?' cliquable':'')+'"><span'+(e.produitId?' data-action="ouvrirProduitId" data-arg="'+esc(e.produitId)+'"':'')+'>À propos de : '+esc(e.texte)+'</span></div>';
-if(e.type==='supprime') return '<div class="bulle '+(e.miens?'moi':'autre')+' supprime"><i>Message supprimé</i><span class="bulle-meta"><span class="bulle-heure">'+esc(e.heure)+'</span></span></div>';
-return '<div class="bulle '+(e.miens?'moi':'autre')+(e.attente?' attente':'')+(e.actionnable?' touchable':'')+'"'+(e.actionnable?' data-attente="'+(e.attente?'1':'')+'"':'')+' data-mid="'+esc(e.mid)+'">'+(e.citation?'<div class="bulle-citation '+(e.citation.moi?'de-moi':'de-autre')+(e.citation.id?' cliquable':'')+'"'+(e.citation.id?' data-action="allerAuMessage" data-arg="'+esc(e.citation.id)+'"':'')+'><div class="bulle-citation-nom">'+esc(e.citation.auteur)+'</div><div class="bulle-citation-texte">'+esc(e.citation.texte)+'</div></div>':'')+'<span class="bulle-txt">'+e.texte+'</span><span class="bulle-meta"><span class="bulle-heure">'+esc(e.heure)+'</span>'+(e.etat?vueCoches(e.etat):'')+'</span></div>';
+if(e.type==='supprime') return '<div class="bulle '+(e.miens?'moi':'autre')+(e.premier?' queue':'')+' supprime">'+(e.premier?'<span class="bulle-queue"></span>':'')+'<i>Message supprimé</i><span class="bulle-meta"><span class="bulle-heure">'+esc(e.heure)+'</span></span></div>';
+return '<div class="bulle '+(e.miens?'moi':'autre')+(e.premier?' queue':'')+(e.attente?' attente':'')+(e.actionnable?' touchable':'')+'"'+(e.actionnable?' data-attente="'+(e.attente?'1':'')+'"':'')+' data-mid="'+esc(e.mid)+'">'+(e.premier?'<span class="bulle-queue"></span>':'')+(e.citation?'<div class="bulle-citation '+(e.citation.moi?'de-moi':'de-autre')+(e.citation.id?' cliquable':'')+'"'+(e.citation.id?' data-action="allerAuMessage" data-arg="'+esc(e.citation.id)+'"':'')+'><div class="bulle-citation-nom">'+esc(e.citation.auteur)+'</div><div class="bulle-citation-texte">'+esc(e.citation.texte)+'</div></div>':'')+'<span class="bulle-txt">'+e.texte+'</span><span class="bulle-meta"><span class="bulle-heure">'+esc(e.heure)+'</span>'+(e.etat?vueCoches(e.etat):'')+'</span></div>';
 }).join('');
 }
