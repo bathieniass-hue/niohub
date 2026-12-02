@@ -839,3 +839,31 @@ body.sombre .cmd-boutique-ligne span{color:#7FA38B}
 body.sombre .cmd-stepper button{background:#25D366;color:#0B1A10}
 body.sombre .cmd-stepper button:disabled{background:#1B3325;color:#4F6A58}
 
+
+/* ===== Sans traits : des aplats de couleur à la place des contours =====
+   (les champs à remplir gardent leur cadre ; les contours sont rendus transparents pour ne pas bouger la mise en page) */
+/* Cartes et panneaux */
+.card,.boutique,.liste:not([style*="border-color"]),.accueil-vide,.dnotif-carte,.auth-carte,.g-enveloppe,.chat-produit,.mp-carte,.mpv-info,.cmd-det-bloc,#dp-card,#dp-pop,#suggest,.menu-chat,.cmd-produit-carte,.cmd-boutique,.bandeau-install,.categorie-item,.theme-opt,.motif,.auth-retour,.retour-carre{border-color:transparent !important}
+.bandeau{border-top-color:transparent !important;border-right-color:transparent !important;border-bottom-color:transparent !important}
+body .retour,body .retour-carre{box-shadow:none}
+.bar,.ep-barre{border-top-color:transparent !important}
+/* Tuiles d'accueil, cloche et barre du bas : plus de contour vert ni de halo */
+.tuile,.raccourci,.cloche,nav{border-color:transparent !important}
+.tuile,.raccourci,.cloche{box-shadow:none !important}
+/* Zones « + Photo » : aplat de couleur au lieu des pointillés */
+.apercu,.ap-plus{border-color:transparent !important;background:#E3F0E8}
+body.sombre .apercu,body.sombre .ap-plus{background:#10301F;color:#3BBF4B}
+/* Bouton principal : vert plein */
+.dnotif-oui{background:#0E6B47;color:#fff;border-color:transparent;box-shadow:none}
+body.sombre .btn,body.sombre .btn-plein,body.sombre .dnotif-oui{background:#25D366;border-color:transparent;color:#04210F;box-shadow:none}
+/* Bouton secondaire : blanc cassé en thème clair, noir en thème sombre */
+.btn2,.petit,.rch-btn-filtre,.notif-tout,.vitrine-contact a,.mp-entete-btn,.mp-actions button,.confirm-non{background:#EDE7D8;border-color:transparent;color:#0E6B47}
+.mp-actions button,.confirm-non{color:#4A4234}
+body.sombre .btn2,body.sombre .petit,body.sombre .rch-btn-filtre,body.sombre .notif-tout,body.sombre .vitrine-contact a,body.sombre .mp-entete-btn,body.sombre .mp-actions button,body.sombre .confirm-non{background:#000;border-color:transparent;color:#EAF3EC}
+/* Bouton dangereux (supprimer…) : fond rouge pâle */
+.btn2.danger{background:#FBE7E3;color:#B4291A;border-color:transparent}
+body.sombre .btn2.danger{background:#2B1311;color:#FF8F80;border-color:transparent}
+/* Pastilles de statut et (×N) : remplies */
+.cmd-det-badge{border-color:transparent !important;background:color-mix(in srgb,currentColor 14%,transparent)}
+.cmd-qte-badge{border-color:transparent;background:#0E6B47;color:#fff}
+body.sombre .cmd-qte-badge{background:#25D366;border-color:transparent;color:#04210F}
