@@ -546,7 +546,7 @@ body.sombre .nio-boutique .nio-resume{color:#9DB5A5}
 #chat .entete-ecran .titre-ecran{font-size:17px}
 /* Liste des conversations : plein écran, sans cadre (le conteneur annule les 20px de marge de la page) */
 .conv-liste{margin:6px -20px 0;font-size:14px;color:#6B6254}
-.conv{display:flex;gap:12px;align-items:center;padding:12px 20px;border-bottom:1px solid #EDE5D3;cursor:pointer}
+.conv{display:flex;gap:12px;align-items:center;padding:12px 20px;cursor:pointer}
 .conv-img{width:52px;height:52px;border-radius:26px;flex-shrink:0;background:#F2B233;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:20px;color:#1E1A14}
 .chat-avatar{width:40px;height:40px;border-radius:20px;flex-shrink:0;background:#F2B233;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:16px;color:#1E1A14}
 .chat-actions{display:flex;gap:2px;flex-shrink:0}
@@ -799,3 +799,9 @@ body.sombre .cmd-det-val{color:#EAF3EC}
 #chat .bulle.moi .bulle-queue{right:-8px;clip-path:path('M0 0H9Q2 2 0 13Z')}
 #chat .bulle.autre .bulle-queue{left:-8px;clip-path:path('M9 0H0Q7 2 9 13Z')}
 #chat .bulle.autre .bulle-queue{left:-9px;width:10px;top:-1px}
+/* Sans traits : messages reçus, champ d'écriture et haut de la zone de saisie (seuls les aplats de couleur les distinguent) */
+#chat .bulle.autre{border:0}
+#chat .bulle.autre .bulle-queue{left:-8px;width:9px;top:0}
+#chat .chat-saisie{border-top:0}
+#chat .chat-saisie textarea{border:0}
+#chat .chat-saisie textarea:focus{border:0;outline:none}
