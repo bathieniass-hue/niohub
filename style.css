@@ -281,9 +281,10 @@ body.sombre .theme-opt{background:#0F2418;border-color:#24472F;color:#EAF3EC}
 body.sombre .theme-opt.on{border-color:#3BBF4B;box-shadow:inset 0 0 0 1px #3BBF4B;color:#3BBF4B}
 
 /* ===== Thème clair : icônes sans fond noir (avec un fin contour vert pour rester visibles) ===== */
-body:not(.sombre) .icone-liste{background-image:url(icones-liste-clair.svg);border-radius:0;filter:drop-shadow(0 0 1px rgba(5,50,20,.85)) drop-shadow(0 0 1px rgba(5,50,20,.55))}
+/* Icônes du thème clair : traits noirs vectoriels (SVG). La couleur vient de --ic (masque) : changer --ic change la couleur de remplissage */
+body:not(.sombre) .icone-liste{background-image:none;background-color:var(--ic,#1B1710);border-radius:0;filter:none;-webkit-mask:url(icones-liste-clair.svg) no-repeat 0 0/576px 36px;mask:url(icones-liste-clair.svg) no-repeat 0 0/576px 36px;-webkit-mask-position:calc(var(--i)*-36px) 0;mask-position:calc(var(--i)*-36px) 0}
 body:not(.sombre) .icone-liste[style*="gradient"]{background:none !important;box-shadow:none !important;filter:none}
-body:not(.sombre) .cat-ic{background-image:url(icones-categories-clair.svg);border-radius:0;filter:drop-shadow(0 0 1px rgba(5,50,20,.85)) drop-shadow(0 0 1px rgba(5,50,20,.55))}
+body:not(.sombre) .cat-ic{background-image:none;background-color:var(--ic,#1B1710);border-radius:0;filter:none;-webkit-mask:url(icones-categories-clair.svg) no-repeat 0 0/330px 30px;mask:url(icones-categories-clair.svg) no-repeat 0 0/330px 30px;-webkit-mask-position:calc(var(--i)*-30px) 0;mask-position:calc(var(--i)*-30px) 0}
 
 /* ===== Bouton retour (icône de la maquette) et en-têtes fixes ===== */
 body .retour,body .retour-carre{width:44px;height:44px;flex:none;padding:0;border:0;border-radius:14px;background:#0F2418 url(icone-retour.png) no-repeat center/32px;box-shadow:inset 0 0 0 1px #24472F;font-size:0;color:transparent}
@@ -894,7 +895,7 @@ nav.cache{transform:translateX(-50%) translateY(calc(100% + 40px));pointer-event
 /* Boutons de catégories : le cadre sombre de l'icône est prolongé pour contenir le nom */
 .filtre,body.sombre .filtre{height:28px;gap:5px;padding:0 10px 0 3px;border-radius:10px;background:#000;color:#EAF3EC;font-size:13px;box-shadow:none}
 .filtre.on,body.sombre .filtre.on{background:#0E6B47;color:#fff;box-shadow:none}
-.filtre .cat-ic,body:not(.sombre) .filtre .cat-ic{width:22px;height:22px;border-radius:7px;filter:none;background-image:url(icones-categories.png);background-size:242px 22px;background-position:calc(var(--i)*-22px) 0}
+.filtre .cat-ic,body:not(.sombre) .filtre .cat-ic{width:22px;height:22px;border-radius:7px;filter:none;-webkit-mask:none;mask:none;background-color:transparent;background-repeat:no-repeat;background-image:url(icones-categories.png);background-size:242px 22px;background-position:calc(var(--i)*-22px) 0}
 .filtre.tout,body.sombre .filtre.tout{padding-left:10px}
 .filtre .cat-tout{stroke:#3BBF4B}
 .filtre.on .cat-tout{stroke:#fff}
