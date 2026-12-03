@@ -70,9 +70,13 @@ La purge des messages elle-même reste manuelle : purger_messages(p_max, true).
      au moins un message reçu = « pour moi » seulement.
      Conséquence connue : un message masqué avant son accusé n'est pas purgé
      du serveur (sens sûr).
-  b) Fenêtre à 2 choix : « pour moi » / « pour tout le monde ».
-     « Pour tout le monde » seulement si TOUS les messages choisis sont à moi
-     ET encore sur le serveur ; sinon « pour moi » seulement.
+  b) FAIT, version x4c9r6b1j8, à tester : fenêtre à 3 boutons « Supprimer pour
+     tout le monde » / « Supprimer pour moi » / « Annuler » (choisirSuppression
+     dans bandeau.js, vue dans ecran-bandeau.js, style .confirm-actions.colonne).
+     « Pour tout le monde » seulement si TOUS les messages envoyés choisis sont
+     encore sur le serveur (messagesEncoreSurServeur, via Donnees.messages.parIds) ;
+     sinon (purgé, ou pas de connexion) « pour moi » seulement, avec explication.
+     Un message reçu dans la sélection = « pour moi » seulement, comme en a).
   c) Étape 6 : médias en stockage temporaire (7 jours proposé, à valider).
   d) Étape 7 : sauvegarde Google facultative.
   e) Planifier la purge automatique des messages (après observation).
@@ -89,8 +93,8 @@ version. Je suis débutant, je travaille depuis mon téléphone : explique
 simplement, en français, avec les risques et les tests. Ne code qu'après
 m'avoir détaillé ce qui change et comment le tester, une modification à la
 fois. Où on en est : chantier Local-First des messages, étapes 1 à 5 faites ;
-point a livré (version p3w8n5t2x7, à tester, message vraiment effacé du
-téléphone) ; prochaine : la fenêtre « pour moi / pour tout le monde » (point b). Termine chaque étape par
+points a et b livrés (version x4c9r6b1j8, à tester) ; prochaines : étape 6 (médias),
+puis le reste de la liste de reprise.js. Termine chaque étape par
 un prompt de reprise à jour. »
 =====================================================================
 */

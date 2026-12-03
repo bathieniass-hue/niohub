@@ -62,4 +62,41 @@ boite.append(titre,texte,actions);
 fond.appendChild(boite);
 return {fond:fond,non:non,oui:oui};
 };
+
+// Fenêtre « Supprimer pour moi / pour tout le monde » : renvoie {fond, moi, tous, non} (tous vaut null si options.tousPossible est faux)
+window.vueChoixSuppression=function(message,options){
+options=options||{};
+const fond=document.createElement('div');
+fond.className='confirm-fond';
+const boite=document.createElement('div');
+boite.className='confirm-boite';
+boite.setAttribute('role','alertdialog');
+boite.setAttribute('aria-modal','true');
+const titre=document.createElement('div');
+titre.className='confirm-titre';
+titre.id='confirm-titre';
+titre.textContent=options.titre||'Supprimer ?';
+boite.setAttribute('aria-labelledby','confirm-titre');
+const texte=document.createElement('div');
+texte.className='confirm-texte';
+texte.textContent=String(message==null?'':message);
+const actions=document.createElement('div');
+actions.className='confirm-actions colonne';
+const moi=document.createElement('button');
+moi.type='button';moi.className='confirm-non';
+moi.textContent='Supprimer pour moi';
+let tous=null;
+if(options.tousPossible){
+tous=document.createElement('button');
+tous.type='button';tous.className='confirm-oui danger';
+tous.textContent='Supprimer pour tout le monde';
+}
+const non=document.createElement('button');
+non.type='button';non.className='confirm-annuler';
+non.textContent='Annuler';
+if(tous) actions.append(tous,moi,non); else actions.append(moi,non);
+boite.append(titre,texte,actions);
+fond.appendChild(boite);
+return {fond:fond,moi:moi,tous:tous,non:non};
+};
 })();

@@ -165,6 +165,10 @@ body.sombre .sug-vide{color:#9DB5A5}
 .confirm-oui{border:0;background:#0E6B47;color:#fff}
 .confirm-oui.danger{background:#B3412E}
 .confirm-actions button:focus-visible{outline:3px solid #F2B233;outline-offset:2px}
+/* Fenêtre à plusieurs choix (supprimer pour moi / pour tout le monde) : boutons l'un sous l'autre */
+.confirm-actions.colonne{flex-direction:column;gap:8px}
+.confirm-actions.colonne button{flex:none;width:100%}
+.confirm-annuler{border:0;background:none;color:#6B6254}
 @keyframes confirm-fondu{from{opacity:0}to{opacity:1}}
 @keyframes confirm-entree{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.confirm-fond,.confirm-fond.sortie,.confirm-boite{animation:none}}
@@ -223,6 +227,7 @@ body.sombre .confirm-boite{background:#0F2418}
 body.sombre .confirm-titre{color:#EAF3EC}
 body.sombre .confirm-texte{color:#9DB5A5}
 body.sombre .confirm-non{background:#0F2418;border-color:#24472F;color:#EAF3EC}
+body.sombre .confirm-annuler{color:#9DB5A5}
 body.sombre [style*="color:#6B6254"]{color:#9DB5A5 !important}
 body.sombre [style*="color:#1E1A14"]{color:#EAF3EC !important}
 body.sombre [style*="color:#B4291A"]{color:#FF8A7E !important}

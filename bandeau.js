@@ -72,3 +72,40 @@ if(window.matchMedia&&matchMedia('(pointer:fine)').matches) (options.danger?non:
 });
 };
 })();
+
+// Fenêtre à choix « Supprimer pour moi / pour tout le monde ».
+// Utilisation : const choix=await choisirSuppression('Texte',{titre:'…',tousPossible:true});
+// Renvoie une promesse : 'moi', 'tous' (seulement si tousPossible) ou null (annulé).
+(function(){
+let ouverte=null;
+window.choisirSuppression=function(message,options){
+options=options||{};
+if(ouverte) ouverte(null);
+return new Promise(resolve=>{
+const v=vueChoixSuppression(message,options);
+const fond=v.fond;
+const avant=document.activeElement;
+function finir(reponse){
+if(ouverte!==finir) return;
+ouverte=null;
+document.removeEventListener('keydown',touche);
+fond.classList.add('sortie');
+setTimeout(()=>fond.remove(),200);
+if(avant&&avant.focus) try{avant.focus();}catch(e){}
+resolve(reponse);
+}
+function touche(e){
+if(e.key==='Escape'){e.preventDefault();finir(null);}
+}
+ouverte=finir;
+v.non.onclick=()=>finir(null);
+v.moi.onclick=()=>finir('moi');
+if(v.tous) v.tous.onclick=()=>finir('tous');
+fond.addEventListener('click',e=>{if(e.target===fond) finir(null);});
+document.addEventListener('keydown',touche);
+document.body.appendChild(fond);
+// Sur ordinateur seulement : le focus va sur « Annuler » (action dangereuse)
+if(window.matchMedia&&matchMedia('(pointer:fine)').matches) v.non.focus();
+});
+};
+})();

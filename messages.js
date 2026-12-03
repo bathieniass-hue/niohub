@@ -760,7 +760,7 @@ apresAccueil(assurerTempsReel,3000);
 
 // ---------- supprimer des messages : sélection ----------
 // Appui long sur un message (le mien ou celui de l'autre) : il est choisi ; ensuite un simple toucher choisit ou retire d'autres messages.
-// Que mes messages choisis : suppression pour tout le monde. Au moins un message reçu : « supprimer pour moi » (caché sur ce téléphone).
+// Que mes messages choisis : fenêtre « pour moi / pour tout le monde » (pour tout le monde seulement s'ils sont encore sur le serveur). Au moins un message reçu : « pour moi » seulement (effacé de ce téléphone).
 // L'en-tête change (nombre de messages choisis, poubelle, flèche qui annule) : voir style.css (#chat.selection).
 const selectionChat=new Map();   // messages choisis : identifiant → true si le message n'est pas encore parti
 let ignorerClicChat=false;       // le toucher qui suit l'appui long ne doit pas retirer le message qu'on vient de choisir
@@ -847,9 +847,9 @@ if(bulle) basculerSelectionMessage(bulle);
 
 // « Supprimer pour moi » : les messages choisis sont cachés sur ce téléphone seulement, l'autre personne les garde.
 // Ils sont aussi effacés de la base du téléphone ; leur numéro reste dans la liste des masqués pour qu'ils ne reviennent pas.
-async function masquerSelectionPourMoi(choisis){
+async function masquerSelectionPourMoi(choisis,dejaConfirme){
 const n=choisis.length;
-if(!(await confirmer(n>1?'Ces '+n+' messages seront supprimés seulement sur ce téléphone. Votre interlocuteur les garde.':'Ce message sera supprimé seulement sur ce téléphone. Votre interlocuteur le garde.',{titre:n>1?'Supprimer '+n+' messages pour vous ?':'Supprimer le message pour vous ?',ok:'Supprimer',danger:true}))) return;
+if(!dejaConfirme&&!(await confirmer(n>1?'Ces '+n+' messages seront supprimés seulement sur ce téléphone. Votre interlocuteur les garde.':'Ce message sera supprimé seulement sur ce téléphone. Votre interlocuteur le garde.',{titre:n>1?'Supprimer '+n+' messages pour vous ?':'Supprimer le message pour vous ?',ok:'Supprimer',danger:true}))) return;
 const s=await sessionValide();
 if(!s||!s.user_id){bandeau('Connectez-vous pour supprimer un message.');return;}
 const enAttente=new Set(choisis.filter(x=>x[1]).map(x=>x[0]));
@@ -869,16 +869,46 @@ recomposerChat(false);
 if(chatCourant) sauverCacheChat(chatCourant);
 }
 
+// Vrai si tous ces messages envoyés sont encore sur le serveur (sinon « pour tout le monde » est impossible) ; faux aussi sans connexion
+async function messagesEncoreSurServeur(s,ids){
+try{
+const r=await Donnees.messages.parIds(s,ids);
+if(!r.ok) return false;
+const presents=new Set((await r.json()).filter(m=>!m.supprime).map(m=>String(m.id)));
+return ids.every(id=>presents.has(String(id)));
+}catch(e){return false;}
+}
+
+// Un seul traitement à la fois (la vérification sur le serveur prend un instant : un deuxième toucher est ignoré)
+let suppressionEnCours=false;
 async function supprimerSelection(){
+if(suppressionEnCours) return;
+suppressionEnCours=true;
+try{await supprimerSelectionChoix();}
+finally{suppressionEnCours=false;}
+}
+
+async function supprimerSelectionChoix(){
 if(!selectionChat.size) return;
 const choisis=Array.from(selectionChat.entries());
 const n=choisis.length;
 // Au moins un message reçu : on ne peut pas le supprimer chez l'autre personne, donc « pour moi » seulement
 const aUnRecu=choisis.some(x=>{const m=chatLignes.find(l=>String(l.id)===String(x[0]));return !!(m&&m.expediteur_id!==chatMoi);});
-if(aUnRecu){await masquerSelectionPourMoi(choisis);return;}
+if(aUnRecu){await masquerSelectionPourMoi(choisis,false);return;}
 const partis=choisis.filter(x=>!x[1]).map(x=>x[0]);
 const enAttente=new Set(choisis.filter(x=>x[1]).map(x=>x[0]));
-if(partis.length&&!(await confirmer(n>1?'Ces '+n+' messages seront supprimés pour vous et pour votre interlocuteur.':'Ce message sera supprimé pour vous et pour votre interlocuteur.',{titre:n>1?'Supprimer '+n+' messages ?':'Supprimer le message ?',ok:'Supprimer',danger:true}))) return;
+if(partis.length){
+// Que mes messages : « pour tout le monde » seulement s'ils sont tous encore sur le serveur (sinon l'autre téléphone ne l'apprendrait jamais)
+const s0=await sessionValide();
+if(!s0||!s0.user_id){bandeau('Connectez-vous pour supprimer un message.');return;}
+const tousPossible=await messagesEncoreSurServeur(s0,partis);
+const choix=await choisirSuppression(tousPossible
+?(n>1?'Ces '+n+' messages : les supprimer seulement pour vous, ou aussi pour votre interlocuteur ?':'Ce message : le supprimer seulement pour vous, ou aussi pour votre interlocuteur ?')
+:('Suppression pour tout le monde impossible (message déjà retiré du serveur, ou pas de connexion). Vous pouvez supprimer seulement sur ce téléphone : votre interlocuteur '+(n>1?'les garde.':'le garde.')),
+{titre:n>1?'Supprimer '+n+' messages ?':'Supprimer le message ?',tousPossible:tousPossible});
+if(!choix) return;
+if(choix==='moi'){await masquerSelectionPourMoi(choisis,true);return;}
+}
 if(enAttente.size){
 // messages pas encore partis : on les retire simplement de la file d'attente
 fileMessages=fileMessages.filter(q=>!enAttente.has(q.cle));
