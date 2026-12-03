@@ -846,7 +846,7 @@ if(bulle) basculerSelectionMessage(bulle);
 })();
 
 // « Supprimer pour moi » : les messages choisis sont cachés sur ce téléphone seulement, l'autre personne les garde.
-// Ils restent dans la base du téléphone (la purge du serveur compte dessus) : seul l'affichage change.
+// Ils sont aussi effacés de la base du téléphone ; leur numéro reste dans la liste des masqués pour qu'ils ne reviennent pas.
 async function masquerSelectionPourMoi(choisis){
 const n=choisis.length;
 if(!(await confirmer(n>1?'Ces '+n+' messages seront supprimés seulement sur ce téléphone. Votre interlocuteur les garde.':'Ce message sera supprimé seulement sur ce téléphone. Votre interlocuteur le garde.',{titre:n>1?'Supprimer '+n+' messages pour vous ?':'Supprimer le message pour vous ?',ok:'Supprimer',danger:true}))) return;
@@ -855,6 +855,7 @@ if(!s||!s.user_id){bandeau('Connectez-vous pour supprimer un message.');return;}
 const enAttente=new Set(choisis.filter(x=>x[1]).map(x=>x[0]));
 const ids=choisis.filter(x=>!x[1]).map(x=>x[0]);
 if(ids.length&&!masquerMessagesLocaux(s.user_id,ids)){bandeau('Suppression impossible sur ce téléphone.','erreur');return;}
+if(ids.length) await supprimerMessagesLocaux(s.user_id,ids);   // effacement réel ; s'il échoue, le message reste au moins caché
 if(enAttente.size){
 fileMessages=fileMessages.filter(q=>!enAttente.has(q.cle));   // pas encore partis : on les retire de la file
 sauverFile();

@@ -41,7 +41,7 @@ const ATTENDUS=[
 ['completerFicheBoutique','boutique-fiche.js'],['creerChampsDetails','details-produit.js'],['vueCarteDetails','ecran-details-produit.js'],
 ['televerserNouvellesPhotos','ajout-produit.js'],['vueMiniaturesAjout','ecran-ajout.js'],['arrangerFiche','fiche-details.js'],
 ['vueConnexion','ecran-compte.js'],['vueCarteProduit','ecran-catalogue.js'],['vueRechercheEcran','ecran-recherche.js'],['vueMonProduit','ecran-mon-produit.js'],['voirMonProduit','mon-produit.js'],['ouvrirRecherche','recherche.js'],['vueChatPage','ecran-messages.js'],['vueNotifications','ecran-notifications.js'],['vueBoutiqueFiche','ecran-boutique-etat.js'],['vueBoutiqueFicheProduit','ecran-avis.js'],
-['enregistrerMessagesLocaux','donnees-messages-locales.js'],['lireConversationsLocales','donnees-messages-locales.js'],['enregistrerMessagesLocauxIds','donnees-messages-locales.js'],['idAppareilNioHub','donnees-messages-locales.js'],['masquerMessagesLocaux','donnees-messages-locales.js'],['enregistrerEtConfirmer','messages.js'],['bandeau','bandeau.js'],['verifierMiseAJour','pwa.js'],['vueBandeauInstall','ecran-pwa.js']
+['enregistrerMessagesLocaux','donnees-messages-locales.js'],['lireConversationsLocales','donnees-messages-locales.js'],['enregistrerMessagesLocauxIds','donnees-messages-locales.js'],['idAppareilNioHub','donnees-messages-locales.js'],['masquerMessagesLocaux','donnees-messages-locales.js'],['supprimerMessagesLocaux','donnees-messages-locales.js'],['enregistrerEtConfirmer','messages.js'],['bandeau','bandeau.js'],['verifierMiseAJour','pwa.js'],['vueBandeauInstall','ecran-pwa.js']
 ];
 // [module de la couche données, fichier]
 const MODULES=[

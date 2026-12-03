@@ -36,13 +36,17 @@ try{
 if(!uid||!Array.isArray(lignes)||!lignes.length) return vide;
 const utiles=lignes.filter(m=>m&&m.id!==undefined&&m.id!==null&&!m._attente&&m.acheteur_id&&m.vendeur_id);
 if(!utiles.length) return vide;
+// Messages supprimés « pour moi » : ils ne reviennent pas dans le téléphone quand le serveur les renvoie
+const masques=window.lireMasquesLocaux(uid);
+const aGarder=masques.size?utiles.filter(m=>!masques.has(String(m.id))):utiles;
+if(!aGarder.length) return vide;
 const db=await ouvrirBaseMessages();
 return await new Promise(res=>{
 const t=db.transaction('messages','readwrite');
 const st=t.objectStore('messages');
 const nouveaux=new Set();
 const devenusLus=new Set();
-utiles.forEach(m=>{
+aGarder.forEach(m=>{
 const cle=uid+'|'+m.id;
 const g=st.get(cle);
 g.onsuccess=()=>{
@@ -52,7 +56,7 @@ if(m.lu===true&&(!ancien||!ancien.msg||ancien.msg.lu!==true)) devenusLus.add(m.i
 st.put({cle:cle,uid:uid,id:m.id,conv:uid+'|'+m.acheteur_id+'|'+m.vendeur_id,date:m.created_at||'',msg:m});
 };
 });
-t.oncomplete=()=>res({ecrits:Array.from(new Set(utiles.map(m=>m.id))),nouveaux:Array.from(nouveaux),devenusLus:Array.from(devenusLus)});
+t.oncomplete=()=>res({ecrits:Array.from(new Set(aGarder.map(m=>m.id))),nouveaux:Array.from(nouveaux),devenusLus:Array.from(devenusLus)});
 t.onerror=()=>res(vide);
 t.onabort=()=>res(vide);
 });
@@ -121,7 +125,7 @@ return lignes.map(x=>x.msg).sort((a,b)=>String(b.created_at).localeCompare(Strin
 };
 
 // « Supprimer pour moi » : numéros des messages cachés sur CE téléphone (un jeu par personne connectée).
-// Le message reste dans la base ci-dessus (la purge du serveur compte dessus) : il est seulement caché à l'affichage.
+// Le message est aussi effacé de la base ci-dessus (supprimerMessagesLocaux) et n'y revient plus (voir enregistrerMessagesLocauxIds).
 // Sans effet sur l'autre personne. Effacé à la déconnexion avec le reste.
 const PREFIXE_MASQUES='niohub_masques_v1_';
 window.lireMasquesLocaux=function(uid){
@@ -140,6 +144,24 @@ ids.forEach(i=>jeu.add(String(i)));
 localStorage.setItem(PREFIXE_MASQUES+uid,JSON.stringify(Array.from(jeu)));
 const verif=window.lireMasquesLocaux(uid);
 return ids.every(i=>verif.has(String(i)));
+}catch(e){return false;}
+};
+
+// Efface vraiment de la base du téléphone les messages donnés (« supprimer pour moi »).
+// À appeler APRÈS masquerMessagesLocaux : le numéro reste dans la liste des masqués, donc le message ne revient pas.
+// Renvoie true si l'effacement est terminé.
+window.supprimerMessagesLocaux=async function(uid,ids){
+try{
+if(!uid||!Array.isArray(ids)||!ids.length) return false;
+const db=await ouvrirBaseMessages();
+return await new Promise(res=>{
+const t=db.transaction('messages','readwrite');
+const st=t.objectStore('messages');
+ids.forEach(id=>st.delete(uid+'|'+id));
+t.oncomplete=()=>res(true);
+t.onerror=()=>res(false);
+t.onabort=()=>res(false);
+});
 }catch(e){return false;}
 };
 

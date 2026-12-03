@@ -60,12 +60,16 @@ appareil, restriction UPDATE, purge avec corbeille et tâche de nettoyage).
 La purge des messages elle-même reste manuelle : purger_messages(p_max, true).
 
 À faire, une modification à la fois :
-  a) FAIT, version d7h4k2m9q6, à tester : sélection des messages reçus +
-     « supprimer pour moi » (local seulement : numéros gardés dans
-     localStorage niohub_masques_v1_<uid>, filtre commun filtrerMessagesEfface
-     dans menu-chat.js, message gardé dans la base IndexedDB pour la purge).
+  a) FAIT, version p3w8n5t2x7 (2a + 2a-bis), à tester : sélection des messages
+     reçus + « supprimer pour moi », vraiment effacé du téléphone. Numéros
+     gardés dans localStorage niohub_masques_v1_<uid> (liste des masqués),
+     message effacé de IndexedDB (supprimerMessagesLocaux) et jamais recopié
+     quand le serveur le renvoie (enregistrerMessagesLocauxIds saute les
+     masqués) ; filtre commun filtrerMessagesEfface dans menu-chat.js.
      Que mes messages choisis = suppression pour tout le monde comme avant ;
      au moins un message reçu = « pour moi » seulement.
+     Conséquence connue : un message masqué avant son accusé n'est pas purgé
+     du serveur (sens sûr).
   b) Fenêtre à 2 choix : « pour moi » / « pour tout le monde ».
      « Pour tout le monde » seulement si TOUS les messages choisis sont à moi
      ET encore sur le serveur ; sinon « pour moi » seulement.
@@ -85,8 +89,8 @@ version. Je suis débutant, je travaille depuis mon téléphone : explique
 simplement, en français, avec les risques et les tests. Ne code qu'après
 m'avoir détaillé ce qui change et comment le tester, une modification à la
 fois. Où on en est : chantier Local-First des messages, étapes 1 à 5 faites ;
-point a livré (version d7h4k2m9q6, à tester) ; prochaine : la fenêtre
-« pour moi / pour tout le monde » (point b). Termine chaque étape par
+point a livré (version p3w8n5t2x7, à tester, message vraiment effacé du
+téléphone) ; prochaine : la fenêtre « pour moi / pour tout le monde » (point b). Termine chaque étape par
 un prompt de reprise à jour. »
 =====================================================================
 */
