@@ -17,6 +17,7 @@ const MOTIFS_SIGNALEMENT=[
 // Charge mes blocages et mes discussions effacées (au plus une fois toutes les 30 secondes, sauf force)
 async function chargerRestrictionsChat(s,force){
 if(!s||!s.user_id) return;
+chargerMasquesChat(s.user_id);
 if(!force&&Date.now()-restrictionsChargees<30000) return;
 try{
 const rep=await Promise.all([Donnees.contacts.blocages(s),Donnees.contacts.effacements(s)]);
@@ -34,10 +35,16 @@ function autreDeLaDiscussion(c,moi){
 return String(c.acheteurId)===String(moi)?c.vendeurId:c.acheteurId;
 }
 
-// Retire les messages d'avant l'effacement de la discussion (pour moi seulement)
+// Retire les messages d'avant l'effacement de la discussion et ceux que j'ai supprimés « pour moi » (pour moi seulement)
+let masquesChat=new Set();      // numéros des messages cachés sur ce téléphone (voir donnees-messages-locales.js)
+function chargerMasquesChat(uid){
+try{masquesChat=(typeof lireMasquesLocaux==='function')?lireMasquesLocaux(uid):new Set();}catch(e){masquesChat=new Set();}
+}
 function filtrerMessagesEfface(lignes){
-if(!effaceesChat.size) return lignes;
+if(!effaceesChat.size&&!masquesChat.size) return lignes;
 return lignes.filter(m=>{
+if(masquesChat.size&&masquesChat.has(String(m.id))) return false;
+if(!effaceesChat.size) return true;
 const t=effaceesChat.get(m.vendeur_id+'|'+m.acheteur_id);
 return !t||new Date(m.created_at)>new Date(t);
 });

@@ -196,6 +196,7 @@ if(origineListe==='boutique') montrer('boutique'); else voirAccueil();
 function dessinerListeConversations(s,lignesMsg){
 const cible=document.getElementById('conv-corps');
 if(!cible) return false;
+chargerMasquesChat(s.user_id);
 conversations=grouperConversations(filtrerMessagesEfface(lignesMsg),s.user_id);
 afficherBadge(conversations.reduce((t,c)=>t+c.nonLus,0));
 cible.innerHTML=vueConversationsListe(conversations.map((c,i)=>{
@@ -327,6 +328,7 @@ const c=chatCourant;
 if(!c) return;
 const s=await sessionValide();
 if(!s||!s.user_id) return;
+chargerMasquesChat(s.user_id);   // messages supprimés « pour moi » sur ce téléphone
 if(initial){
 // Local d'abord : la discussion s'affiche tout de suite depuis le téléphone, le serveur complète ensuite (étape Local-First 3)
 const locales=filtrerMessagesEfface(await lireMessagesLocaux(s.user_id,c.acheteurId,c.vendeurId));
@@ -365,7 +367,7 @@ if(lignes.some(m=>m.expediteur_id!==s.user_id&&!m.lu)) await marquerLus(s,c,lign
 }catch(e){
 if(initial&&c===chatCourant){
 // Pas de connexion : on montre la dernière version gardée sur le téléphone, avec les messages en attente
-if(!chatLignes.length){const cache=lireCacheChat(c);if(cache&&cache.length) chatLignes=cache;}   // seulement si la base du téléphone n'a rien donné
+if(!chatLignes.length){const cache=filtrerMessagesEfface(lireCacheChat(c)||[]);if(cache.length) chatLignes=cache;}   // seulement si la base du téléphone n'a rien donné
 if(chatLignes.length||pendingPourChat().length) recomposerChat(true);
 else document.getElementById('chat-fil').innerHTML=vueChatErreur();
 }
@@ -582,7 +584,7 @@ const cle=m._attente?String(m.id).replace('attente-',''):String(m.id);
 if(m.supprime){
 lignes.push({type:'supprime',miens:miens,premier:premier,heure:heureMsg(m.created_at)});
 }else{
-lignes.push({type:'bulle',miens:miens,premier:premier,attente:!!m._attente,actionnable:miens,mid:cle,texte:typoFr(esc(m.texte)),heure:heureMsg(m.created_at),etat:miens?etatMessage(m):'',citation:citationAffichee(m)});
+lignes.push({type:'bulle',miens:miens,premier:premier,attente:!!m._attente,actionnable:true,mid:cle,texte:typoFr(esc(m.texte)),heure:heureMsg(m.created_at),etat:miens?etatMessage(m):'',citation:citationAffichee(m)});
 }
 });
 if(!chatMessages.length){
@@ -756,8 +758,9 @@ ws.onerror=()=>{try{ws.close();}catch(e){}};
 }
 apresAccueil(assurerTempsReel,3000);
 
-// ---------- supprimer ses messages : sélection ----------
-// Appui long sur un de mes messages : il est choisi ; ensuite un simple toucher choisit ou retire d'autres messages.
+// ---------- supprimer des messages : sélection ----------
+// Appui long sur un message (le mien ou celui de l'autre) : il est choisi ; ensuite un simple toucher choisit ou retire d'autres messages.
+// Que mes messages choisis : suppression pour tout le monde. Au moins un message reçu : « supprimer pour moi » (caché sur ce téléphone).
 // L'en-tête change (nombre de messages choisis, poubelle, flèche qui annule) : voir style.css (#chat.selection).
 const selectionChat=new Map();   // messages choisis : identifiant → true si le message n'est pas encore parti
 let ignorerClicChat=false;       // le toucher qui suit l'appui long ne doit pas retirer le message qu'on vient de choisir
@@ -793,12 +796,12 @@ majSelectionChat();
 }
 
 // Le message visé par un toucher : toute la ligne compte, pas seulement la bulle.
-// Toucher à côté d'un de mes messages, sur la même ligne, revient à toucher le message.
+// Toucher à côté d'un message, sur la même ligne, revient à toucher le message.
 function bulleVisee(e){
 const t=e.target;
 if(!t||!t.closest) return null;
 if(!t.closest('#chat-fil')&&t.id!=='chat') return null;   // pas l'en-tête, ni la zone d'écriture
-if(t.closest('.bulle:not(.touchable)')) return null;      // le message de l'autre personne n'est pas à moi
+if(t.closest('.bulle:not(.touchable)')) return null;      // message déjà supprimé : on ne peut pas le choisir
 const y=e.clientY;
 const bulles=document.querySelectorAll('#chat-fil .bulle.touchable');
 for(let i=0;i<bulles.length;i++){
@@ -842,10 +845,36 @@ if(bulle) basculerSelectionMessage(bulle);
 });
 })();
 
+// « Supprimer pour moi » : les messages choisis sont cachés sur ce téléphone seulement, l'autre personne les garde.
+// Ils restent dans la base du téléphone (la purge du serveur compte dessus) : seul l'affichage change.
+async function masquerSelectionPourMoi(choisis){
+const n=choisis.length;
+if(!(await confirmer(n>1?'Ces '+n+' messages seront supprimés seulement sur ce téléphone. Votre interlocuteur les garde.':'Ce message sera supprimé seulement sur ce téléphone. Votre interlocuteur le garde.',{titre:n>1?'Supprimer '+n+' messages pour vous ?':'Supprimer le message pour vous ?',ok:'Supprimer',danger:true}))) return;
+const s=await sessionValide();
+if(!s||!s.user_id){bandeau('Connectez-vous pour supprimer un message.');return;}
+const enAttente=new Set(choisis.filter(x=>x[1]).map(x=>x[0]));
+const ids=choisis.filter(x=>!x[1]).map(x=>x[0]);
+if(ids.length&&!masquerMessagesLocaux(s.user_id,ids)){bandeau('Suppression impossible sur ce téléphone.','erreur');return;}
+if(enAttente.size){
+fileMessages=fileMessages.filter(q=>!enAttente.has(q.cle));   // pas encore partis : on les retire de la file
+sauverFile();
+}
+chargerMasquesChat(s.user_id);
+selectionChat.clear();
+majSelectionChat();
+chatLignes=filtrerMessagesEfface(chatLignes);
+chatSignature='';
+recomposerChat(false);
+if(chatCourant) sauverCacheChat(chatCourant);
+}
+
 async function supprimerSelection(){
 if(!selectionChat.size) return;
 const choisis=Array.from(selectionChat.entries());
 const n=choisis.length;
+// Au moins un message reçu : on ne peut pas le supprimer chez l'autre personne, donc « pour moi » seulement
+const aUnRecu=choisis.some(x=>{const m=chatLignes.find(l=>String(l.id)===String(x[0]));return !!(m&&m.expediteur_id!==chatMoi);});
+if(aUnRecu){await masquerSelectionPourMoi(choisis);return;}
 const partis=choisis.filter(x=>!x[1]).map(x=>x[0]);
 const enAttente=new Set(choisis.filter(x=>x[1]).map(x=>x[0]));
 if(partis.length&&!(await confirmer(n>1?'Ces '+n+' messages seront supprimés pour vous et pour votre interlocuteur.':'Ce message sera supprimé pour vous et pour votre interlocuteur.',{titre:n>1?'Supprimer '+n+' messages ?':'Supprimer le message ?',ok:'Supprimer',danger:true}))) return;

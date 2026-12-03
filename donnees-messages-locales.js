@@ -120,8 +120,34 @@ return lignes.map(x=>x.msg).sort((a,b)=>String(b.created_at).localeCompare(Strin
 }catch(e){return [];}
 };
 
+// « Supprimer pour moi » : numéros des messages cachés sur CE téléphone (un jeu par personne connectée).
+// Le message reste dans la base ci-dessus (la purge du serveur compte dessus) : il est seulement caché à l'affichage.
+// Sans effet sur l'autre personne. Effacé à la déconnexion avec le reste.
+const PREFIXE_MASQUES='niohub_masques_v1_';
+window.lireMasquesLocaux=function(uid){
+try{
+if(!uid) return new Set();
+const a=JSON.parse(localStorage.getItem(PREFIXE_MASQUES+uid)||'[]');
+return new Set(Array.isArray(a)?a.map(String):[]);
+}catch(e){return new Set();}
+};
+// Renvoie true si c'est bien enregistré, false sinon (téléphone plein ou stockage bloqué)
+window.masquerMessagesLocaux=function(uid,ids){
+try{
+if(!uid||!Array.isArray(ids)||!ids.length) return false;
+const jeu=window.lireMasquesLocaux(uid);
+ids.forEach(i=>jeu.add(String(i)));
+localStorage.setItem(PREFIXE_MASQUES+uid,JSON.stringify(Array.from(jeu)));
+const verif=window.lireMasquesLocaux(uid);
+return ids.every(i=>verif.has(String(i)));
+}catch(e){return false;}
+};
+
 // À la déconnexion : on efface aussi les messages gardés sur ce téléphone (même moment que les autres copies privées)
 window.effacerMessagesLocaux=async function(){
+try{
+Object.keys(localStorage).filter(k=>k.indexOf(PREFIXE_MASQUES)===0).forEach(k=>localStorage.removeItem(k));
+}catch(e){}
 try{
 const db=await ouvrirBaseMessages();
 await new Promise(res=>{

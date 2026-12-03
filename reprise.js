@@ -60,8 +60,12 @@ appareil, restriction UPDATE, purge avec corbeille et tâche de nettoyage).
 La purge des messages elle-même reste manuelle : purger_messages(p_max, true).
 
 À faire, une modification à la fois :
-  a) Sélection des messages reçus + « supprimer pour moi » (local seulement,
-     marqué « masqué » dans la base locale pour ne pas revenir à la synchro).
+  a) FAIT, version d7h4k2m9q6, à tester : sélection des messages reçus +
+     « supprimer pour moi » (local seulement : numéros gardés dans
+     localStorage niohub_masques_v1_<uid>, filtre commun filtrerMessagesEfface
+     dans menu-chat.js, message gardé dans la base IndexedDB pour la purge).
+     Que mes messages choisis = suppression pour tout le monde comme avant ;
+     au moins un message reçu = « pour moi » seulement.
   b) Fenêtre à 2 choix : « pour moi » / « pour tout le monde ».
      « Pour tout le monde » seulement si TOUS les messages choisis sont à moi
      ET encore sur le serveur ; sinon « pour moi » seulement.
@@ -81,8 +85,8 @@ version. Je suis débutant, je travaille depuis mon téléphone : explique
 simplement, en français, avec les risques et les tests. Ne code qu'après
 m'avoir détaillé ce qui change et comment le tester, une modification à la
 fois. Où on en est : chantier Local-First des messages, étapes 1 à 5 faites ;
-prochaine : sélection des messages reçus + « supprimer pour moi » (point a ci-dessus),
-puis la fenêtre « pour moi / pour tout le monde ». Termine chaque étape par
+point a livré (version d7h4k2m9q6, à tester) ; prochaine : la fenêtre
+« pour moi / pour tout le monde » (point b). Termine chaque étape par
 un prompt de reprise à jour. »
 =====================================================================
 */

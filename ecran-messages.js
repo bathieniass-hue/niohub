@@ -62,7 +62,7 @@ return '<svg class="coches'+(etat==='lu'?' lu':'')+'" viewBox="0 0 24 24" aria-l
 
 // Le fil. l = liste d'éléments :
 //  { type:'jour', texte } | { type:'sujet', texte, produitId ('' si non cliquable) }
-//  { type:'supprime', miens, heure, premier } | { type:'bulle', miens, premier (true si c'est le 1er message d'une série du même auteur : la bulle a alors sa « queue » >), attente, actionnable (mon message : appui long = le choisir pour le supprimer), mid, texte (HTML prêt), heure, etat ('' si ce n'est pas mon message),
+//  { type:'supprime', miens, heure, premier } | { type:'bulle', miens, premier (true si c'est le 1er message d'une série du même auteur : la bulle a alors sa « queue » >), attente, actionnable (tout message non supprimé : appui long = le choisir pour le supprimer), mid, texte (HTML prêt), heure, etat ('' si ce n'est pas mon message),
 //    citation (null, ou { id ('' si le message d'origine n'est plus là), auteur, moi (true si c'est mon message), texte } : le message auquel celui-ci répond) }
 // La bulle s'adapte à son texte ; l'heure (et les coches) se place en bas à droite, à côté du texte s'il y a de la place.
 function vueFilChat(l){
