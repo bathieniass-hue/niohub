@@ -6,16 +6,39 @@ function cleProduit(p){
 return p.id?'id:'+p.id:'nom:'+p.nom;
 }
 
+// Les favoris sont rangés par compte : niohub_favoris_v2_<numéro du compte>, ou ..._anon quand personne n'est connecté.
+// Après une déconnexion ils restent masqués (voir compte.js : verifierMasque) puis sont effacés avec les autres données du compte.
+const PREFIXE_FAVORIS='niohub_favoris_v2_';
+function idCompteFavoris(){
+try{
+const s=(typeof lireSession==='function')?lireSession():null;
+return (s&&s.user_id)||'anon';
+}catch(e){return 'anon';}
+}
+function cleFavoris(){return PREFIXE_FAVORIS+idCompteFavoris();}
+// Ancienne liste unique (niohub_favoris) : déplacée une seule fois dans le premier compte connecté, puis supprimée
+function migrerAnciensFavoris(){
+try{
+if(idCompteFavoris()==='anon') return;
+const ancien=localStorage.getItem('niohub_favoris');
+if(ancien===null) return;
+const cle=cleFavoris();
+if(localStorage.getItem(cle)===null) localStorage.setItem(cle,ancien);
+if(localStorage.getItem(cle)!==null) localStorage.removeItem('niohub_favoris');
+}catch(e){}
+}
+
 function lireFavoris(){
 try{
-const l=JSON.parse(localStorage.getItem('niohub_favoris')||'[]');
+migrerAnciensFavoris();
+const l=JSON.parse(localStorage.getItem(cleFavoris())||'[]');
 return Array.isArray(l)?l:[];
 }catch(e){return [];}
 }
 
 function ecrireFavoris(liste){
 // Peut échouer en navigation privée ou si le stockage est plein : on ne bloque pas l'application
-try{localStorage.setItem('niohub_favoris',JSON.stringify(liste));}catch(e){}
+try{localStorage.setItem(cleFavoris(),JSON.stringify(liste));}catch(e){}
 }
 
 // Retire des favoris les produits qui n'existent plus (supprimés par leur vendeur)

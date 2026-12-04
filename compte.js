@@ -32,7 +32,11 @@ const jours=(typeof NIOHUB_MASQUE_JOURS==='number'&&NIOHUB_MASQUE_JOURS>0)?NIOHU
 try{localStorage.setItem(CLE_MASQUE,JSON.stringify({uid:uid,jusqu:Date.now()+jours*86400000}));}catch(e){}
 }
 function purgerDonneesMasquees(){
-try{localStorage.removeItem(CLE_MASQUE);}catch(e){}
+try{
+const m=lireMasque();
+if(m) localStorage.removeItem('niohub_favoris_v2_'+m.uid);   // favoris du compte masqué (favoris.js)
+localStorage.removeItem(CLE_MASQUE);
+}catch(e){}
 try{
 if(typeof effacerDonneesHorsLigne==='function'){
 const p=effacerDonneesHorsLigne();   // efface aussi messages et photos (enveloppes dans donnees-messages-locales.js)

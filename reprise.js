@@ -68,7 +68,11 @@ La purge des messages elle-même reste manuelle : purger_messages(p_max, true).
      qui efface aussi messages et photos). File d'attente des messages et caches de discussion restent effacés
      tout de suite. Risque connu : après expiration, anciens messages et photos perdus (le serveur n'en garde que 10 par discussion).
      Test 3 (expiration) : ZIP de test avec une durée de quelques minutes, puis remettre 30.
-  B) À FAIRE : favoris propres à chaque compte (niohub_favoris n'est lié à aucun compte et n'est jamais effacé).
+  B) FAIT, version t7h2k9c5b4, à tester : favoris rangés par compte (niohub_favoris_v2_<uid>, ..._anon sans connexion,
+     fonctions cleFavoris / migrerAnciensFavoris dans favoris.js). L'ancienne liste niohub_favoris est déplacée une seule fois
+     dans le premier compte connecté (choix du développeur) puis supprimée. Les favoris d'un compte suivent la règle du masquage :
+     effacés à l'expiration ou si un autre compte se connecte (purgerDonneesMasquees dans compte.js). Favoris seulement sur le téléphone
+     (pas sur le serveur) : perdus après expiration.
   C) À FAIRE : vérifier les derniers petits caches (niohub_vu_v1_<uid> jamais effacé, niohub_acks_v1).
 
   a) FAIT, version p3w8n5t2x7 (2a + 2a-bis), à tester : sélection des messages
@@ -122,7 +126,7 @@ simplement, en français, avec les risques et les tests. Ne code qu'après
 m'avoir détaillé ce qui change et comment le tester, une modification à la
 fois. Où on en est : chantier Local-First des messages, étapes 1 à 5 faites ;
 points a et b livrés ; étape 6a-2 (photos) testée et validée. Avant 6b, petits réglages sur les données du compte :
-A livré en version m5q8d3w6r2 (données masquées 30 jours après déconnexion), à tester ; puis B favoris par compte,
+A livré (données masquées 30 jours après déconnexion), B livré en version t7h2k9c5b4 (favoris par compte), à tester ; puis
 C petits caches ; ensuite 6b vocaux, 6c suppression après 7 jours, puis le reste de la liste de reprise.js. Le connecteur Supabase est connecté : tu peux appliquer
 le SQL toi-même, mais montre-le moi et attends mon « Oui ». Termine chaque étape par
 un prompt de reprise à jour. »
