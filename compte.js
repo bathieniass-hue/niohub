@@ -31,10 +31,48 @@ if(!uid) return;   // pas de compte connecté (ex. deuxième appel) : on garde l
 const jours=(typeof NIOHUB_MASQUE_JOURS==='number'&&NIOHUB_MASQUE_JOURS>0)?NIOHUB_MASQUE_JOURS:30;
 try{localStorage.setItem(CLE_MASQUE,JSON.stringify({uid:uid,jusqu:Date.now()+jours*86400000}));}catch(e){}
 }
+function retirerAccusesDuCompte(uid){
+// Accusés de réception pas encore envoyés (messages.js) : on les retire aussi, sinon le serveur pourrait purger
+// un message que ce téléphone ne possède déjà plus.
+try{
+const l=JSON.parse(localStorage.getItem('niohub_acks_v1')||'[]')||[];
+localStorage.setItem('niohub_acks_v1',JSON.stringify(l.filter(a=>a&&a.uid!==uid)));
+}catch(e){}
+try{
+if(typeof acksEnAttente!=='undefined'){
+acksEnAttente=acksEnAttente.filter(a=>a&&a.uid!==uid);
+if(typeof sauverAcks==='function') sauverAcks();
+}
+}catch(e){}
+}
+// Petits morceaux rangés par numéro de compte : favoris (favoris.js), « déjà vu » des notifications (notifications.js),
+// messages supprimés pour moi (donnees-messages-locales.js). On garde seulement ceux du compte connecté, du compte masqué et de l'invité.
+const PREFIXES_PAR_COMPTE=['niohub_favoris_v2_','niohub_vu_v1_','niohub_masques_v1_'];
+function effacerPetitsDonnees(uid){
+try{
+Object.keys(localStorage).forEach(k=>{
+PREFIXES_PAR_COMPTE.forEach(p=>{if(k===p+uid) localStorage.removeItem(k);});
+});
+}catch(e){}
+}
+function nettoyerComptesOublies(){
+try{
+const garder=new Set(['anon']);
+const sc=lireSession();
+if(sc&&sc.user_id) garder.add(sc.user_id);
+const m=lireMasque();
+if(m) garder.add(m.uid);
+Object.keys(localStorage).forEach(k=>{
+PREFIXES_PAR_COMPTE.forEach(p=>{
+if(k.indexOf(p)===0&&!garder.has(k.slice(p.length))) localStorage.removeItem(k);
+});
+});
+}catch(e){}
+}
 function purgerDonneesMasquees(){
 try{
 const m=lireMasque();
-if(m) localStorage.removeItem('niohub_favoris_v2_'+m.uid);   // favoris du compte masqué (favoris.js)
+if(m){effacerPetitsDonnees(m.uid);retirerAccusesDuCompte(m.uid);}
 localStorage.removeItem(CLE_MASQUE);
 }catch(e){}
 try{
@@ -55,6 +93,7 @@ else purgerDonneesMasquees();
 }catch(e){}
 }
 verifierMasque((lireSession()||{}).user_id);   // à l'ouverture de l'appli
+nettoyerComptesOublies();   // restes d'anciens comptes (avant le masquage) : effacés
 function nomComplet(){const s=lireSession();return (s&&s.nom)||'';}
 function mettreAJourSession(champs){
 const s=lireSession();

@@ -420,6 +420,14 @@ if(r.status===400||r.status===404) distributionImpossible=true;
 const CLE_ACKS='niohub_acks_v1';
 let acksEnAttente=[];       // accusés pas encore envoyés : {uid,id} (message reçu) ou {uid,id,p:1} (mon message, déjà lu), gardés même si on ferme l'appli
 try{acksEnAttente=JSON.parse(localStorage.getItem(CLE_ACKS)||'[]')||[];}catch(e){acksEnAttente=[];}
+// Accusés d'un compte qui n'est ni connecté ni masqué : abandonnés (le serveur ne purge alors pas ces messages : sens sûr)
+try{
+const scAcks=(typeof lireSession==='function'?lireSession():null)||{};
+const mqAcks=(typeof lireMasque==='function'?lireMasque():null)||{};
+const nbAcks=acksEnAttente.length;
+acksEnAttente=acksEnAttente.filter(a=>a&&a.uid&&(a.uid===scAcks.user_id||a.uid===mqAcks.uid));
+if(acksEnAttente.length!==nbAcks) sauverAcks();
+}catch(e){}
 let acksEnCours=false;
 let receptionsImpossible=false;        // la table receptions n'existe pas encore (SQL pas exécuté) : on arrête d'essayer jusqu'au prochain rechargement
 let acksExpediteurImpossible=false;    // le SQL de l'étape 5a n'est pas encore exécuté : les accusés de MES messages attendent

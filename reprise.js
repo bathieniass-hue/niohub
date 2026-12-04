@@ -73,7 +73,14 @@ La purge des messages elle-même reste manuelle : purger_messages(p_max, true).
      dans le premier compte connecté (choix du développeur) puis supprimée. Les favoris d'un compte suivent la règle du masquage :
      effacés à l'expiration ou si un autre compte se connecte (purgerDonneesMasquees dans compte.js). Favoris seulement sur le téléphone
      (pas sur le serveur) : perdus après expiration.
-  C) À FAIRE : vérifier les derniers petits caches (niohub_vu_v1_<uid> jamais effacé, niohub_acks_v1).
+  C) FAIT, version c8n3v6y1p9, à tester : derniers petits caches rangés par compte. Au masquage/expiration/changement de compte :
+     « déjà vu » des notifications (niohub_vu_v1_<uid>), messages supprimés pour moi (niohub_masques_v1_<uid>), favoris et accusés
+     pas encore envoyés (niohub_acks_v1) du compte sont effacés (purgerDonneesMasquees, retirerAccusesDuCompte dans compte.js).
+     À l'ouverture, nettoyerComptesOublies efface les restes des comptes qui ne sont ni connecté, ni masqué, ni invité ;
+     messages.js abandonne les accusés d'un tel compte (sens sûr : le serveur ne purge pas ces messages).
+     Gardés volontairement (réglages du téléphone, pas du compte) : thème, installation, id de l'appareil, catalogue public,
+     réglages de notifications (niohub_notif_sys, niohub_push_actif : voir point f).
+  À TESTER encore : expiration réelle (ZIP de test à durée courte) ; ouverture sans connexion longtemps après.
 
   a) FAIT, version p3w8n5t2x7 (2a + 2a-bis), à tester : sélection des messages
      reçus + « supprimer pour moi », vraiment effacé du téléphone. Numéros
@@ -126,8 +133,8 @@ simplement, en français, avec les risques et les tests. Ne code qu'après
 m'avoir détaillé ce qui change et comment le tester, une modification à la
 fois. Où on en est : chantier Local-First des messages, étapes 1 à 5 faites ;
 points a et b livrés ; étape 6a-2 (photos) testée et validée. Avant 6b, petits réglages sur les données du compte :
-A livré (données masquées 30 jours après déconnexion), B livré en version t7h2k9c5b4 (favoris par compte), à tester ; puis
-C petits caches ; ensuite 6b vocaux, 6c suppression après 7 jours, puis le reste de la liste de reprise.js. Le connecteur Supabase est connecté : tu peux appliquer
+A livré (données masquées 30 jours après déconnexion), B (favoris par compte) et C (petits caches) livrés, dernière version c8n3v6y1p9, à tester ; puis
+test d'expiration ; ensuite 6b vocaux, 6c suppression après 7 jours, puis le reste de la liste de reprise.js. Le connecteur Supabase est connecté : tu peux appliquer
 le SQL toi-même, mais montre-le moi et attends mon « Oui ». Termine chaque étape par
 un prompt de reprise à jour. »
 =====================================================================
