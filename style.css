@@ -905,3 +905,6 @@ nav.cache{transform:translateX(-50%) translateY(calc(100% + 40px));pointer-event
 /* En défilant, les catégories ne touchent pas la barre de recherche */
 #haut.compact #filtres{margin-top:10px}
 
+/* Les 4 raccourcis s'estompent en suivant le défilement (--p posé par raccourcis.js) */
+#haut #cats{opacity:calc(1 - var(--p,0));transform:translateY(calc(var(--p,0) * -14px)) scale(calc(1 - var(--p,0) * .06));transform-origin:50% 0}
+

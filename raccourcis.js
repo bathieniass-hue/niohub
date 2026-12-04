@@ -69,7 +69,8 @@ actif.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'});
 function choisirCategorie(c){
 categorieActive=c;
 // Changer de catégorie raccourcit la liste : la page remonte toute seule, mais ça ne doit pas faire revenir les raccourcis
-gardeParcours=Date.now()+1500;
+gardeParcours=Date.now()+700;
+setTimeout(()=>window.dispatchEvent(new Event('scroll')),760);   // revérifie la position une fois la garde terminée
 if(barreBasCachee){miniVisible=true;appliquerBarresBas();}
 dessinerFiltres();
 afficherGrille();
@@ -128,6 +129,15 @@ window.addEventListener('resize',mesurerHaut);
 function seuilReplier(){return Math.max(HAUTEUR_MIN_REPLI,hautCache+40);}
 function seuilRevenir(){return Math.max(10,hautCache-40);}
 
+// Les 4 raccourcis s'estompent progressivement pendant le défilement (--p de 0 à 1), puis le repli complet se joue tout seul.
+// Opacité/échelle seulement : rien ne change de taille, donc le défilement reste fluide.
+function majProgres(y){
+const haut=document.getElementById('haut');
+if(!haut) return;
+const p=Math.min(1,Math.max(0,y/(seuilReplier()*0.85)));
+haut.style.setProperty('--p',p.toFixed(3));
+}
+
 function basculerBarre(compact){
 const haut=document.getElementById('haut');
 if(!haut) return;
@@ -157,6 +167,7 @@ const haut=document.getElementById('haut');
 const acc=document.getElementById('accueil');
 if(!haut||!acc||acc.style.display==='none') return;
 const y=window.scrollY;
+majProgres(y);
 if(y<=seuilRevenir()){
 if(Date.now()<gardeParcours){dernierY=y;return;}
 if(haut.classList.contains('compact')||barreBasCachee||miniVisible) reinitialiserParcours();
@@ -179,6 +190,7 @@ const montrerAvantBarre=montrer;
 montrer=function(vue){
 montrerAvantBarre(vue);
 observerHaut();
+majProgres(window.scrollY);
 if(vue==='accueil'&&!restaurationScroll&&window.scrollY<=10) reinitialiserParcours();
 else appliquerBarresBas();   // autre écran : barres normales ; retour sur l'accueil à mi-parcours : on retrouve l'état d'avant
 };
