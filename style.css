@@ -58,11 +58,14 @@ nav button.on{background:rgba(80,220,90,.16);color:#fff}
 .card .info{position:static !important;padding:8px 4px 4px !important}
 
 /* ===== Barre du haut de l'accueil : elle se replie quand on descend, réapparaît dès qu'on remonte ===== */
-#haut{position:sticky;top:0;z-index:30;background:#FBF7EE;padding-bottom:6px}
+#haut{position:fixed;top:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;box-sizing:border-box;padding:0 20px 6px;z-index:30;background:#FBF7EE}
+/* La barre est hors du flux : la liste commence sous elle (hauteur mesurée par raccourcis.js) et son repli ne la décale jamais */
+#accueil{padding-top:var(--haut-h,170px);min-height:calc(100vh + var(--haut-cache,0px))}
 #haut.compact{box-shadow:0 2px 10px rgba(30,26,20,.08)}
-.repliable{display:grid;grid-template-rows:1fr;transition:grid-template-rows .22s ease,opacity .18s ease}
-.repliable>.interieur{overflow:hidden;min-height:0}
+.repliable{display:grid;grid-template-rows:1fr;transition:grid-template-rows .4s cubic-bezier(.4,0,.2,1),opacity .3s ease}
+.repliable>.interieur{overflow:hidden;min-height:0;transition:transform .4s cubic-bezier(.4,0,.2,1)}
 #haut.compact .repliable{grid-template-rows:0fr;opacity:0}
+#haut.compact .repliable>.interieur{transform:translateY(-16px)}
 html,body{overflow-anchor:none}
 
 /* ===== La boutique sur les cartes produits : logo, nom, étoiles et note, adresse ===== */
@@ -133,7 +136,7 @@ body.sombre .sug-vide{color:#9DB5A5}
 /* La liste de suggestions vide ne doit pas laisser une fine ligne sous la recherche */
 #suggest:empty{display:none}
 /* Barre repliée : un peu d'air au-dessus de la recherche */
-#haut{transition:padding-top .2s ease}
+#haut{transition:padding-top .4s cubic-bezier(.4,0,.2,1)}
 #haut.compact{padding-top:10px}
 
 /* ---- Bandeaux (remplacent les alertes du navigateur) ---- */

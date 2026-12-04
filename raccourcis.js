@@ -74,29 +74,65 @@ if(barreBasCachee){miniVisible=true;appliquerBarresBas();}
 dessinerFiltres();
 afficherGrille();
 centrerCategorieActive();
+// Barre repliée : on place la nouvelle liste juste sous la barre (sans vide, sans faire revenir les raccourcis)
+const haut=document.getElementById('haut');
+if(haut&&haut.classList.contains('compact')){
+const placer=()=>window.scrollTo(0,hautCache);
+placer();requestAnimationFrame(placer);setTimeout(placer,120);
+}
 }
 
 document.addEventListener('DOMContentLoaded',installerFiltres);
 
 // ---------- Défilement de l'accueil : « parcours » ----------
-// En haut de page : en-tête + 4 raccourcis + grande barre du bas (Accueil, Boutique, Profil).
-// En descendant : les raccourcis disparaissent (après HAUTEUR_MIN_REPLI), puis la grande barre
-// (après HAUTEUR_MIN_BARRE, plus doucement). Ils ne reviennent PAS en remontant : ils ne reviennent
-// qu'une fois de retour tout en haut. En remontant un peu, une petite barre collée en bas
-// apparaît (Accueil, Favoris, Boutique, Messages, Profil) ; elle se cache en redescendant.
+// La barre du haut (en-tête + recherche + 4 raccourcis + catégories) est FIXE et hors du flux de la page :
+// la replier ou la déplier ne déplace jamais la liste de produits, donc le défilement reste fluide.
+// Les apparitions/disparitions (raccourcis, grande barre, petite barre) sont déclenchées une seule fois à un
+// seuil, puis jouées par le CSS en glissant (durée fixe, indépendante de la vitesse du doigt).
+// En descendant : les raccourcis partent (après HAUTEUR_MIN_REPLI), puis la grande barre du bas (après HAUTEUR_MIN_BARRE).
+// Ils ne reviennent pas en remontant, seulement près du haut. En remontant un peu, la petite barre du bas apparaît.
 const SEUIL_DEFILEMENT=8;
-const HAUTEUR_MIN_REPLI=260;   // raccourcis : disparaissent après ce défilement (c'était 120)
-const HAUTEUR_MIN_BARRE=420;   // grande barre du bas : disparaît plus tard que les raccourcis
+const HAUTEUR_MIN_REPLI=260;   // raccourcis : disparaissent après ce défilement
+const HAUTEUR_MIN_BARRE=420;   // grande barre du bas : disparaît plus tard, plus doucement
 const PAS_REMONTEE=36;         // remontée (en px) qui fait apparaître la petite barre
 const PAS_DESCENTE=24;         // descente (en px) qui la fait disparaître
-let dernierY=0,verrouBarre=0,montee=0,descente=0;
-let barreBasCachee=false,miniVisible=false,gardeParcours=0;   // gardeParcours : jusqu'à cette heure, remonter en haut ne réinitialise pas (changement de catégorie)
+let dernierY=0,verrouMesure=0,montee=0,descente=0;
+let barreBasCachee=false,miniVisible=false,gardeParcours=0;   // gardeParcours : jusqu'à cette heure, remonter ne réinitialise pas (changement de catégorie)
+
+// Hauteurs de la barre du haut, mesurées quand elle est dépliée : --haut-h (barre entière, sert de marge à la liste)
+// et --haut-cache (ce qui disparaît en mode replié : en-tête + raccourcis)
+let hautCache=170;
+function mesurerHaut(){
+const haut=document.getElementById('haut');
+if(!haut||haut.classList.contains('compact')||Date.now()<verrouMesure) return;
+const h=haut.offsetHeight;
+if(!h) return;
+const ent=document.getElementById('rep-entete'),cats=document.getElementById('rep-cats');
+hautCache=(ent?ent.offsetHeight:0)+(cats?cats.offsetHeight:0);
+const racine=document.documentElement.style;
+racine.setProperty('--haut-h',h+'px');
+racine.setProperty('--haut-cache',hautCache+'px');
+}
+function observerHaut(){
+const haut=document.getElementById('haut');
+if(!haut||haut.dataset.obs) return;
+haut.dataset.obs='1';
+mesurerHaut();
+if(window.ResizeObserver) new ResizeObserver(mesurerHaut).observe(haut);
+}
+document.addEventListener('DOMContentLoaded',observerHaut);
+window.addEventListener('load',observerHaut);
+window.addEventListener('resize',mesurerHaut);
+
+// Seuils (liés à la hauteur masquée, pour qu'il n'y ait jamais de vide entre la barre repliée et la liste)
+function seuilReplier(){return Math.max(HAUTEUR_MIN_REPLI,hautCache+40);}
+function seuilRevenir(){return Math.max(10,hautCache-40);}
 
 function basculerBarre(compact){
 const haut=document.getElementById('haut');
 if(!haut) return;
 haut.classList.toggle('compact',compact);
-verrouBarre=Date.now()+350;
+verrouMesure=Date.now()+700;   // pas de mesure pendant l'animation
 }
 
 // Affiche la bonne barre du bas selon l'état (uniquement sur l'accueil)
@@ -108,7 +144,7 @@ if(menu) menu.classList.toggle('cache',surAccueil&&barreBasCachee);
 if(mini) mini.classList.toggle('visible',surAccueil&&barreBasCachee&&miniVisible);
 }
 
-// Retour tout en haut : tout revient comme au départ
+// Retour près du haut : tout revient comme au départ
 function reinitialiserParcours(){
 const haut=document.getElementById('haut');
 if(haut&&haut.classList.contains('compact')) basculerBarre(false);
@@ -121,8 +157,7 @@ const haut=document.getElementById('haut');
 const acc=document.getElementById('accueil');
 if(!haut||!acc||acc.style.display==='none') return;
 const y=window.scrollY;
-if(Date.now()<verrouBarre){dernierY=y;return;}
-if(y<=10){
+if(y<=seuilRevenir()){
 if(Date.now()<gardeParcours){dernierY=y;return;}
 if(haut.classList.contains('compact')||barreBasCachee||miniVisible) reinitialiserParcours();
 dernierY=y;
@@ -131,7 +166,7 @@ return;
 const dy=y-dernierY;
 if(Math.abs(dy)<SEUIL_DEFILEMENT) return;
 if(dy>0){montee=0;descente+=dy;}else{descente=0;montee-=dy;}
-if(dy>0&&y>HAUTEUR_MIN_REPLI&&!haut.classList.contains('compact')) basculerBarre(true);
+if(dy>0&&y>seuilReplier()&&!haut.classList.contains('compact')) basculerBarre(true);
 if(dy>0&&y>HAUTEUR_MIN_BARRE&&!barreBasCachee){barreBasCachee=true;appliquerBarresBas();}
 if(barreBasCachee){
 if(dy<0&&montee>=PAS_REMONTEE&&!miniVisible){miniVisible=true;appliquerBarresBas();}
@@ -143,6 +178,7 @@ dernierY=y;
 const montrerAvantBarre=montrer;
 montrer=function(vue){
 montrerAvantBarre(vue);
+observerHaut();
 if(vue==='accueil'&&!restaurationScroll&&window.scrollY<=10) reinitialiserParcours();
 else appliquerBarresBas();   // autre écran : barres normales ; retour sur l'accueil à mi-parcours : on retrouve l'état d'avant
 };
