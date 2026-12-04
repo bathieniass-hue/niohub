@@ -4,9 +4,12 @@
 (window.Ecrans=window.Ecrans||{})['commande']=`<div id="commande" class="page">
 <header><button class="retour" data-action="retourFiche">←</button><span style="font-weight:bold">Commander</span><span></span></header>
 <div class="cmd-produit-carte">
-<div class="cmd-qte-badge" id="cmd-badge">×1</div>
 <div class="cmd-produit-photo" id="cmd-photo"></div>
-<div class="cmd-produit-infos"><div class="cmd-produit-nom" id="cmd-produit"></div><div class="cmd-produit-total" id="cmd-total"></div><div class="cmd-produit-unite" id="cmd-unite"></div></div>
+<div class="cmd-produit-infos">
+<div class="cmd-produit-ligne"><div class="cmd-produit-nom" id="cmd-produit"></div><div class="cmd-qte-badge" id="cmd-badge">×1</div></div>
+<div class="cmd-produit-total" id="cmd-total"></div>
+<div class="cmd-produit-unite" id="cmd-unite"></div>
+</div>
 </div>
 <div class="cmd-boutique" id="cmd-boutique"></div>
 <label>Votre nom</label>
@@ -16,7 +19,7 @@
 <label>Adresse de livraison</label>
 <input id="cmd-adresse" placeholder="Quartier, repère">
 <label>Quantité</label>
-<div class="cmd-stepper"><button type="button" id="cmd-moins" data-action="qteMoins" aria-label="Diminuer la quantité">−</button><span id="cmd-qte-val">1</span><button type="button" id="cmd-plus" data-action="qtePlus" aria-label="Augmenter la quantité">+</button></div>
+<div class="cmd-stepper"><button type="button" id="cmd-moins" data-action="qteMoins" aria-label="Diminuer la quantité">−</button><input id="cmd-qte-val" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" value="1" aria-label="Quantité (touchez pour écrire)"><button type="button" id="cmd-plus" data-action="qtePlus" aria-label="Augmenter la quantité">+</button></div>
 <input type="hidden" id="cmd-quantite" value="1">
 <label>Paiement</label>
 <select id="cmd-paiement" style="width:100%;padding:12px;border:1px solid #E6DECB;border-radius:12px;background:#fff;font-size:15px">

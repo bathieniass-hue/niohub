@@ -31,19 +31,39 @@ montrer('commande');
 
 // Quantité : le champ caché cmd-quantite est la valeur ; ici on met à jour le (×N), le total et les boutons (−) (+)
 const QUANTITE_MAX=100;
-function majCommandeQuantite(){
+function majCommandeQuantite(enSaisie){
 const champ=document.getElementById('cmd-quantite');
 if(!champ||!produitOuvert) return;
 const q=Math.min(QUANTITE_MAX,Math.max(1,parseInt(champ.value,10)||1));
 champ.value=String(q);
 const unite=prixNombre(produitOuvert.prix);
-document.getElementById('cmd-qte-val').textContent=q;
+if(!enSaisie) document.getElementById('cmd-qte-val').value=String(q);   // pendant la saisie on ne touche pas à ce que l'utilisateur écrit
 document.getElementById('cmd-badge').textContent='×'+q;
 document.getElementById('cmd-total').textContent=unite?(unite*q).toLocaleString('fr-FR')+' FCFA':String(produitOuvert.prix||'');
 document.getElementById('cmd-unite').textContent=(unite&&q>1)?unite.toLocaleString('fr-FR')+' FCFA l\'unité':'';
 document.getElementById('cmd-moins').disabled=q<=1;   // grisé quand la quantité est 1
 document.getElementById('cmd-plus').disabled=q>=QUANTITE_MAX;
 }
+
+// Quantité écrite au clavier : on garde les chiffres, le (×N) et le total suivent en direct ; à la sortie du champ, vide ou 0 devient 1
+document.addEventListener('input',function(e){
+if(!e.target||e.target.id!=='cmd-qte-val') return;
+let chiffres=e.target.value.replace(/\D/g,'').slice(0,3);
+const q=parseInt(chiffres,10);
+if(q>QUANTITE_MAX) chiffres=String(QUANTITE_MAX);
+e.target.value=chiffres;
+document.getElementById('cmd-quantite').value=q>=1?String(Math.min(QUANTITE_MAX,q)):'1';
+majCommandeQuantite(true);
+});
+document.addEventListener('focusin',function(e){
+if(e.target&&e.target.id==='cmd-qte-val'){const c=e.target;setTimeout(function(){try{c.select();}catch(x){}},0);}   // un toucher sélectionne le nombre : on peut écrire par-dessus
+});
+document.addEventListener('focusout',function(e){
+if(e.target&&e.target.id==='cmd-qte-val') majCommandeQuantite(false);
+});
+document.addEventListener('keydown',function(e){
+if(e.target&&e.target.id==='cmd-qte-val'&&e.key==='Enter'){e.preventDefault();e.target.blur();}
+});
 
 function changerQuantite(delta){
 const champ=document.getElementById('cmd-quantite');
