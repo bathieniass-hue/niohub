@@ -60,6 +60,17 @@ appareil, restriction UPDATE, purge avec corbeille et tâche de nettoyage).
 La purge des messages elle-même reste manuelle : purger_messages(p_max, true).
 
 À faire, une modification à la fois :
+  Réglages avant 6b (décidés avec le développeur) : données du compte masquées 30 jours après la déconnexion.
+  A) FAIT, version m5q8d3w6r2, à tester : à la déconnexion on n'efface plus tout, on note « masqué jusqu'à »
+     (localStorage niohub_masque_v1 = {uid, jusqu}, durée NIOHUB_MASQUE_JOURS dans config.js, 30 jours).
+     verifierMasque (compte.js) tourne à l'ouverture de l'appli et dans sauverTokens (connexion/renouvellement) :
+     même compte avant la date = tout revient ; date dépassée ou autre compte = tout effacé (effacerDonneesHorsLigne,
+     qui efface aussi messages et photos). File d'attente des messages et caches de discussion restent effacés
+     tout de suite. Risque connu : après expiration, anciens messages et photos perdus (le serveur n'en garde que 10 par discussion).
+     Test 3 (expiration) : ZIP de test avec une durée de quelques minutes, puis remettre 30.
+  B) À FAIRE : favoris propres à chaque compte (niohub_favoris n'est lié à aucun compte et n'est jamais effacé).
+  C) À FAIRE : vérifier les derniers petits caches (niohub_vu_v1_<uid> jamais effacé, niohub_acks_v1).
+
   a) FAIT, version p3w8n5t2x7 (2a + 2a-bis), à tester : sélection des messages
      reçus + « supprimer pour moi », vraiment effacé du téléphone. Numéros
      gardés dans localStorage niohub_masques_v1_<uid> (liste des masqués),
@@ -83,7 +94,7 @@ La purge des messages elle-même reste manuelle : purger_messages(p_max, true).
      messages.media_type / media_chemin / media_duree ; bucket PRIVÉ
      messages-medias (800 Ko, JPEG) ; chemin <vendeur>/<acheteur>/<fichier>.jpg ;
      3 règles « medias … » (ajouter, voir, supprimer les siens).
-     6a-2 FAIT, version k9v2m7c4z1, à tester : bouton photo dans le chat, réduction
+     6a-2 FAIT et TESTÉ (version k9v2m7c4z1) : bouton photo dans le chat, réduction
      sous 750 Ko, envoi avec connexion seulement, photo dans la bulle, toucher =
      agrandir, copie gardée sur le téléphone (base séparée niohub_medias, effacée
      à la déconnexion), photo reçue téléchargée dès l'arrivée du message,
@@ -110,9 +121,9 @@ version. Je suis débutant, je travaille depuis mon téléphone : explique
 simplement, en français, avec les risques et les tests. Ne code qu'après
 m'avoir détaillé ce qui change et comment le tester, une modification à la
 fois. Où on en est : chantier Local-First des messages, étapes 1 à 5 faites ;
-points a et b livrés ; étape 6 : 6a-1 (SQL) faite, 6a-2 (photos) livrée en version
-k9v2m7c4z1, à tester ; prochaines : 6b vocaux, 6c suppression après 7 jours, puis le
-reste de la liste de reprise.js. Le connecteur Supabase est connecté : tu peux appliquer
+points a et b livrés ; étape 6a-2 (photos) testée et validée. Avant 6b, petits réglages sur les données du compte :
+A livré en version m5q8d3w6r2 (données masquées 30 jours après déconnexion), à tester ; puis B favoris par compte,
+C petits caches ; ensuite 6b vocaux, 6c suppression après 7 jours, puis le reste de la liste de reprise.js. Le connecteur Supabase est connecté : tu peux appliquer
 le SQL toi-même, mais montre-le moi et attends mon « Oui ». Termine chaque étape par
 un prompt de reprise à jour. »
 =====================================================================

@@ -4,13 +4,53 @@ function lireSession(){try{return JSON.parse(localStorage.getItem(CLE_SESSION)||
 function enregistrerSession(s){localStorage.setItem(CLE_SESSION,JSON.stringify(s));}
 function oublierSession(){
 if(typeof retirerPushAuDepart==='function') retirerPushAuDepart();
-if(typeof effacerDonneesHorsLigne==='function') effacerDonneesHorsLigne();
+// Les données du compte (messages, photos, copies hors ligne) ne sont plus effacées tout de suite :
+// elles restent masquées sur ce téléphone pendant NIOHUB_MASQUE_JOURS jours (voir masquerDonnees plus bas).
+masquerDonnees((lireSession()||{}).user_id);
 localStorage.removeItem(CLE_SESSION);
 try{
+// Ces deux-là ne sont liés à aucun compte : ils restent effacés tout de suite
 Object.keys(localStorage).filter(k=>k.indexOf('niohub_chat_')===0||k==='niohub_file_messages_v1').forEach(k=>localStorage.removeItem(k));
 if(typeof fileMessages!=='undefined') fileMessages=[];
 }catch(e){}
 }
+// ---- Données masquées après la déconnexion ----
+// Les copies gardées sur le téléphone sont rangées par numéro de compte : sans connexion, personne ne les lit.
+// À la déconnexion on note seulement « masqué jusqu'à telle date ». Puis, à l'ouverture de l'appli et à chaque connexion :
+//  - même compte avant la date : on retire la note, tout revient ;
+//  - date dépassée, ou autre compte : tout est effacé (reste alors seulement ce que le serveur renvoie).
+const CLE_MASQUE='niohub_masque_v1';
+function lireMasque(){
+try{
+const m=JSON.parse(localStorage.getItem(CLE_MASQUE)||'null');
+return (m&&m.uid&&typeof m.jusqu==='number')?m:null;
+}catch(e){return null;}
+}
+function masquerDonnees(uid){
+if(!uid) return;   // pas de compte connecté (ex. deuxième appel) : on garde la note existante
+const jours=(typeof NIOHUB_MASQUE_JOURS==='number'&&NIOHUB_MASQUE_JOURS>0)?NIOHUB_MASQUE_JOURS:30;
+try{localStorage.setItem(CLE_MASQUE,JSON.stringify({uid:uid,jusqu:Date.now()+jours*86400000}));}catch(e){}
+}
+function purgerDonneesMasquees(){
+try{localStorage.removeItem(CLE_MASQUE);}catch(e){}
+try{
+if(typeof effacerDonneesHorsLigne==='function'){
+const p=effacerDonneesHorsLigne();   // efface aussi messages et photos (enveloppes dans donnees-messages-locales.js)
+if(p&&typeof p.catch==='function') p.catch(()=>{});
+}
+}catch(e){}
+}
+function verifierMasque(uidConnecte){
+try{
+const m=lireMasque();
+if(!m) return;
+if(Date.now()>=m.jusqu){purgerDonneesMasquees();return;}
+if(!uidConnecte) return;   // toujours déconnecté et pas expiré : on garde
+if(uidConnecte===m.uid) localStorage.removeItem(CLE_MASQUE);
+else purgerDonneesMasquees();
+}catch(e){}
+}
+verifierMasque((lireSession()||{}).user_id);   // à l'ouverture de l'appli
 function nomComplet(){const s=lireSession();return (s&&s.nom)||'';}
 function mettreAJourSession(champs){
 const s=lireSession();
@@ -60,6 +100,7 @@ telephone:meme?(anc.telephone||null):null,
 adresse:meme?(anc.adresse||null):null
 };
 enregistrerSession(s);
+verifierMasque(s.user_id);   // connexion ou renouvellement : retrouve, ou efface, les données masquées
 return s;
 }
 function traduire(j){return String(j.msg||j.error_description||j.error||'Connexion impossible. Réessayez.');}

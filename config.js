@@ -13,3 +13,7 @@ const AFFICHER_DEMO=false;
 
 // Recherches rapides proposées sur l'écran Recherche (modifier cette liste librement)
 const RECHERCHES_RAPIDES=['Téléphone','Chaussures','Robe','Sac','Ordinateur','Télévision','Parfum','Casque'];
+
+// Après une déconnexion, les données du compte (messages, photos, copies hors ligne) restent masquées sur le téléphone
+// pendant ce nombre de jours, puis sont effacées. Reconnexion avant la fin : tout revient.
+const NIOHUB_MASQUE_JOURS=30;
