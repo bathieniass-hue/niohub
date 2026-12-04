@@ -58,10 +58,10 @@ nav button.on{background:rgba(80,220,90,.16);color:#fff}
 .card .info{position:static !important;padding:8px 4px 4px !important}
 
 /* ===== Barre du haut de l'accueil : elle se replie quand on descend, réapparaît dès qu'on remonte ===== */
-#haut{position:fixed;top:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;box-sizing:border-box;padding:0 20px 6px;z-index:30;background:#FBF7EE}
+#haut{position:fixed;top:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;box-sizing:border-box;padding:0 0 6px;z-index:30;background:#FBF7EE}
 /* La barre est hors du flux : la liste commence sous elle (hauteur mesurée par raccourcis.js) et son repli ne la décale jamais */
 #accueil{padding-top:var(--haut-h,170px);min-height:calc(100vh + var(--haut-cache,0px))}
-#haut.compact{box-shadow:0 2px 10px rgba(30,26,20,.08)}
+#haut::after{content:"";position:absolute;left:0;right:0;top:100%;height:16px;background:linear-gradient(#FBF7EE,rgba(251,247,238,0));pointer-events:none}
 .repliable{display:grid;grid-template-rows:1fr;transition:grid-template-rows .4s cubic-bezier(.4,0,.2,1),opacity .3s ease}
 .repliable>.interieur{overflow:hidden;min-height:0;transition:transform .4s cubic-bezier(.4,0,.2,1)}
 #haut.compact .repliable{grid-template-rows:0fr;opacity:0}
@@ -243,7 +243,7 @@ body.sombre [style*="border-top:1px solid #EDE5D3"]{border-top-color:#24472F !im
 
 /* ===== Accueil en sombre (tout NioHub est maintenant sombre) ===== */
 body.sombre #haut{background:#07130C}
-body.sombre #haut.compact{box-shadow:0 2px 10px rgba(0,0,0,.45)}
+body.sombre #haut::after{background:linear-gradient(#07130C,rgba(7,19,12,0))}
 body.sombre #accueil h1{color:#EAF3EC}
 body.sombre .plus{background:#0F2418;box-shadow:inset 0 0 0 1.5px #3BBF4B;color:#3BBF4B}
 body.sombre .search,body.sombre #q{background:#0F2418;border-color:#24472F;color:#9DB5A5}
