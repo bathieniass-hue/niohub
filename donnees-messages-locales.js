@@ -170,6 +170,7 @@ window.effacerMessagesLocaux=async function(){
 try{
 Object.keys(localStorage).filter(k=>k.indexOf(PREFIXE_MASQUES)===0).forEach(k=>localStorage.removeItem(k));
 }catch(e){}
+try{if(typeof window.effacerMediasLocaux==='function') await window.effacerMediasLocaux();}catch(e){}   // copies des photos (donnees-medias.js)
 try{
 const db=await ouvrirBaseMessages();
 await new Promise(res=>{

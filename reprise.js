@@ -77,7 +77,24 @@ La purge des messages elle-même reste manuelle : purger_messages(p_max, true).
      encore sur le serveur (messagesEncoreSurServeur, via Donnees.messages.parIds) ;
      sinon (purgé, ou pas de connexion) « pour moi » seulement, avec explication.
      Un message reçu dans la sélection = « pour moi » seulement, comme en a).
-  c) Étape 6 : médias en stockage temporaire (7 jours proposé, à valider).
+  c) Étape 6 : médias dans les messages (décidé avec le développeur : photos
+     d'abord, puis vocaux, puis suppression du serveur après 7 jours).
+     6a-1 FAIT (SQL appliqué par Claude via le connecteur Supabase) : colonnes
+     messages.media_type / media_chemin / media_duree ; bucket PRIVÉ
+     messages-medias (800 Ko, JPEG) ; chemin <vendeur>/<acheteur>/<fichier>.jpg ;
+     3 règles « medias … » (ajouter, voir, supprimer les siens).
+     6a-2 FAIT, version k9v2m7c4z1, à tester : bouton photo dans le chat, réduction
+     sous 750 Ko, envoi avec connexion seulement, photo dans la bulle, toucher =
+     agrandir, copie gardée sur le téléphone (base séparée niohub_medias, effacée
+     à la déconnexion), photo reçue téléchargée dès l'arrivée du message,
+     supprimer pour moi / pour tout le monde efface aussi la photo.
+     Nouveaux fichiers chargés : donnees-medias.js et messages-photos.js
+     (déclarés dans index.html, sw.js, diagnostic.js).
+     Message photo = texte « 📷 Photo » (aperçus et notifications).
+     À FAIRE : 6b vocaux (MediaRecorder, compatibilité iPhone à vérifier) ;
+     6c suppression automatique des médias du serveur après 7 jours (à vérifier :
+     supprimer un fichier du stockage par SQL peut laisser le fichier ; passer
+     par l'API ou une Edge Function) ; nettoyer les fichiers orphelins.
   d) Étape 7 : sauvegarde Google facultative.
   e) Planifier la purge automatique des messages (après observation).
   f) Notifications push qui ne fonctionnent plus : à traiter séparément.
@@ -93,8 +110,10 @@ version. Je suis débutant, je travaille depuis mon téléphone : explique
 simplement, en français, avec les risques et les tests. Ne code qu'après
 m'avoir détaillé ce qui change et comment le tester, une modification à la
 fois. Où on en est : chantier Local-First des messages, étapes 1 à 5 faites ;
-points a et b livrés (version x4c9r6b1j8, à tester) ; prochaines : étape 6 (médias),
-puis le reste de la liste de reprise.js. Termine chaque étape par
+points a et b livrés ; étape 6 : 6a-1 (SQL) faite, 6a-2 (photos) livrée en version
+k9v2m7c4z1, à tester ; prochaines : 6b vocaux, 6c suppression après 7 jours, puis le
+reste de la liste de reprise.js. Le connecteur Supabase est connecté : tu peux appliquer
+le SQL toi-même, mais montre-le moi et attends mon « Oui ». Termine chaque étape par
 un prompt de reprise à jour. »
 =====================================================================
 */

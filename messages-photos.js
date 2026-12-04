@@ -1,0 +1,215 @@
+// Photos dans les messages (étape 6a) : envoi, affichage, copie sur le téléphone.
+// Logique seulement : les éléments à l'écran sont dans ecran-messages.js, les échanges dans donnees-medias.js.
+// S'appuie sur messages.js (chatCourant, chatLignes, dessinerFil, …) : chargé après lui.
+const TAILLE_MAX_PHOTO=750000;      // octets (le serveur refuse au-delà de 800 000)
+const urlsPhotos=new Map();         // chemin → adresse blob: prête pour <img> (valable tant que l'appli est ouverte)
+const echecsPhotos=new Map();       // chemin → heure du dernier échec de téléchargement (on réessaie après 20 s)
+const chargementsPhotos=new Map();  // chemin → téléchargement en cours (évite de télécharger deux fois)
+const indisponiblesPhotos=new Set();// photos qui n'existent plus sur le serveur et pas sur ce téléphone
+const oubliees=new Set();           // photos déjà retirées de ce téléphone (message supprimé)
+let envoiPhotoEnCours=false;
+
+function urlPhotoPrete(chemin){return urlsPhotos.get(chemin)||'';}
+function photoIndisponible(chemin){return indisponiblesPhotos.has(chemin);}
+
+// ---------- envoi ----------
+function choisirPhotoChat(){
+if(!chatCourant||envoiPhotoEnCours) return;
+const f=document.getElementById('chat-photo-fichier');
+if(f) f.click();
+}
+document.addEventListener('change',function(e){
+const t=e.target;
+if(!t||t.id!=='chat-photo-fichier') return;
+const fichier=t.files&&t.files[0];
+t.value='';   // permet de rechoisir la même photo
+if(fichier) envoyerPhotoChat(fichier);
+});
+
+function marquerEnvoiPhoto(actif){
+const b=document.getElementById('chat-photo-btn');
+if(!b) return;
+b.classList.toggle('occupe',!!actif);
+b.disabled=!!actif;
+}
+
+// Réduit la photo jusqu'à tenir sous la limite ; null si impossible
+async function preparerPhoto(fichier){
+const img=await chargerImageDepuis(fichier);
+const essais=[[1280,0.8],[1280,0.65],[1024,0.6],[800,0.55],[640,0.5]];
+for(const e of essais){
+const blob=await reduireImage(img,e[0],e[1]);
+if(blob&&blob.size<=TAILLE_MAX_PHOTO) return blob;
+}
+return null;
+}
+
+// Envoi direct (avec connexion) : le fichier part d'abord, puis le message « 📷 Photo » qui le désigne
+async function envoyerPhotoChat(fichier){
+if(!chatCourant||envoiPhotoEnCours) return;
+const erreur=document.getElementById('chat-erreur');
+const c=chatCourant;
+if(erreur) erreur.textContent='';
+if(contactBloque()){if(erreur) erreur.textContent='Vous avez bloqué ce contact. Débloquez-le pour lui écrire.';return;}
+if(!c.produitId){if(erreur) erreur.textContent='Cette discussion est trop ancienne pour recevoir une réponse ici. Utilisez les boutons Appel ou WhatsApp en haut.';return;}
+if(!navigator.onLine){if(erreur) erreur.textContent='Pas de connexion : réessayez quand le réseau est revenu pour envoyer une photo.';return;}
+if(!/^image\//.test(fichier.type||'')){if(erreur) erreur.textContent='Ce fichier n’est pas une image.';return;}
+envoiPhotoEnCours=true;
+marquerEnvoiPhoto(true);
+let chemin=null,fichierParti=false,insertionTentee=false;
+try{
+const s=await sessionValide();
+if(!s||!s.user_id){bandeau('Connectez-vous dans Profil pour envoyer une photo.');montrer('profil');return;}
+const blob=await preparerPhoto(fichier);
+if(!blob){bandeau('Cette photo est illisible ou trop lourde.','erreur');return;}
+const cle=Date.now()+'-'+Math.random().toString(36).slice(2,7);
+chemin=c.vendeurId+'/'+c.acheteurId+'/'+cle+'.jpg';
+const up=await Donnees.medias.envoyer(s,chemin,blob);
+if(!up.ok){bandeau('La photo n’a pas pu être envoyée. Réessayez.','erreur');return;}
+fichierParti=true;
+const session=lireSession()||{};
+const corps={produit_id:c.produitId,produit:c.produitNom||'',vendeur_id:c.vendeurId,acheteur_id:c.acheteurId,expediteur_id:s.user_id,expediteur:session.nom||'Client',texte:'📷 Photo',media_type:'photo',media_chemin:chemin};
+if(reponseChat) corps.citation={id:reponseChat.id,de:reponseChat.de,texte:reponseChat.texte};
+insertionTentee=true;
+let r=await Donnees.messages.envoyer(s,Object.assign({client_id:cle},corps));
+if(r.status===400) r=await Donnees.messages.envoyer(s,corps);   // la colonne client_id n'existe peut-être pas : on envoie sans
+if(!r.ok){
+// Refus certain du serveur : le fichier ne sert à rien
+fichierParti=false;
+Donnees.medias.supprimer(s,[chemin]).catch(()=>{});
+bandeau('La photo n’a pas pu être envoyée. Réessayez.','erreur');
+return;
+}
+let ligne=null;
+try{ligne=(await r.json())[0]||null;}catch(e){}
+fichierParti=false;   // le message existe : le fichier est utilisé
+if(ligne){
+await ecrireMediaLocal(s.user_id,chemin,blob);                      // ma copie est gardée sur MON téléphone tout de suite
+urlsPhotos.set(chemin,URL.createObjectURL(blob));
+await enregistrerMessagesLocauxIds(s.user_id,[ligne]);
+}
+annulerReponse();
+ajouterMessageEnvoye(c,ligne);
+}catch(e){
+if(chemin&&fichierParti&&!insertionTentee){
+// Le fichier est parti mais le message n'a jamais été tenté : on nettoie
+try{const s2=await sessionValide();if(s2) Donnees.medias.supprimer(s2,[chemin]).catch(()=>{});}catch(e2){}
+}
+bandeau('La photo n’a pas pu être envoyée. Vérifiez votre connexion.','erreur');
+}finally{
+envoiPhotoEnCours=false;
+marquerEnvoiPhoto(false);
+}
+}
+
+// ---------- affichage ----------
+// Met l'adresse de la photo sur les images du fil qui n'en ont pas encore
+function appliquerUrlsPhotos(){
+const proche=window.innerHeight+window.scrollY>=document.body.scrollHeight-140;
+document.querySelectorAll('#chat-fil img[data-media]').forEach(img=>{
+const chemin=img.getAttribute('data-media');
+const bloc=img.closest('.bulle-photo');
+if(img.getAttribute('src')){if(bloc) bloc.classList.add('prete');return;}
+const u=urlsPhotos.get(chemin);
+if(u){
+img.onload=()=>{if(proche) window.scrollTo(0,document.body.scrollHeight);};
+img.src=u;
+if(bloc) bloc.classList.add('prete');
+}else if(indisponiblesPhotos.has(chemin)&&bloc){
+const e=bloc.querySelector('.bulle-photo-etat');
+if(e) e.textContent='Photo indisponible';
+}
+});
+}
+
+// Télécharge (si besoin) la photo et la garde sur ce téléphone ; renvoie l'adresse prête pour <img> ou ''
+function obtenirPhoto(s,chemin){
+if(urlsPhotos.has(chemin)) return Promise.resolve(urlsPhotos.get(chemin));
+if(chargementsPhotos.has(chemin)) return chargementsPhotos.get(chemin);
+const dernier=echecsPhotos.get(chemin);
+if(dernier&&Date.now()-dernier<20000) return Promise.resolve('');
+const p=(async()=>{
+try{
+let blob=await lireMediaLocal(s.user_id,chemin);
+if(!blob){
+const r=await Donnees.medias.telecharger(s,chemin);
+if(!r.ok){
+echecsPhotos.set(chemin,Date.now());
+if(r.status===400||r.status===404) indisponiblesPhotos.add(chemin);   // n'existe plus sur le serveur
+return '';
+}
+blob=await r.blob();
+if(!blob||!blob.size){echecsPhotos.set(chemin,Date.now());return '';}
+await ecrireMediaLocal(s.user_id,chemin,blob);
+}
+const url=URL.createObjectURL(blob);
+urlsPhotos.set(chemin,url);
+return url;
+}catch(e){
+echecsPhotos.set(chemin,Date.now());
+return '';
+}finally{
+chargementsPhotos.delete(chemin);
+}
+})();
+chargementsPhotos.set(chemin,p);
+return p;
+}
+
+// Après chaque dessin du fil : on charge les photos qui manquent
+async function chargerPhotosFil(){
+appliquerUrlsPhotos();
+const manquantes=Array.from(new Set(Array.from(document.querySelectorAll('#chat-fil img[data-media]')).filter(i=>!i.getAttribute('src')).map(i=>i.getAttribute('data-media'))));
+if(!manquantes.length) return;
+const s=await sessionValide();
+if(!s||!s.user_id) return;
+for(const chemin of manquantes){
+if(indisponiblesPhotos.has(chemin)) continue;
+await obtenirPhoto(s,chemin);
+appliquerUrlsPhotos();
+}
+}
+window.addEventListener('online',()=>{echecsPhotos.clear();if(document.getElementById('chat-fil')) chargerPhotosFil();});
+
+// Photos reçues : on les garde sur le téléphone dès l'arrivée du message, discussion ouverte ou non (Local-First)
+async function precharcherPhotosRecues(s,lignes){
+try{
+const limite=Date.now()-14*24*3600*1000;
+const liste=(lignes||[]).filter(m=>m&&m.media_type==='photo'&&m.media_chemin&&!m.supprime&&m.expediteur_id!==s.user_id&&new Date(m.created_at).getTime()>limite).slice(0,20);
+for(const m of liste){await obtenirPhoto(s,m.media_chemin);}
+if(document.getElementById('chat-fil')) appliquerUrlsPhotos();
+}catch(e){}
+}
+
+// Message supprimé (pour tout le monde) ou masqué (pour moi) : la copie de la photo est effacée de ce téléphone
+async function oublierPhotosLocales(chemins){
+const liste=(chemins||[]).filter(c=>c&&!oubliees.has(c));
+if(!liste.length) return;
+liste.forEach(c=>{
+oubliees.add(c);
+const u=urlsPhotos.get(c);
+if(u){try{URL.revokeObjectURL(u);}catch(e){}urlsPhotos.delete(c);}
+});
+try{
+const uid=chatMoi||(lireSession()||{}).user_id;
+if(uid) await supprimerMediasLocaux(uid,liste);
+}catch(e){}
+}
+
+// ---------- agrandir ----------
+function voirPhotoChat(mid){
+if(selectionChat.size||ignorerClicChat) return;   // en sélection, un toucher choisit le message
+const m=chatLignes.find(x=>String(x.id)===String(mid));
+if(!m||!m.media_chemin) return;
+const u=urlsPhotos.get(m.media_chemin);
+if(!u){bandeau('La photo se charge, patientez un instant.');return;}
+fermerPhotoChat();
+document.body.insertAdjacentHTML('beforeend',vueVisionneusePhoto(u));
+document.addEventListener('keydown',toucheVisionneuse);
+}
+function fermerPhotoChat(){
+const v=document.getElementById('visionneuse');
+if(v) v.remove();
+document.removeEventListener('keydown',toucheVisionneuse);
+}
+function toucheVisionneuse(e){if(e.key==='Escape') fermerPhotoChat();}

@@ -484,6 +484,7 @@ res.nouveaux.forEach(id=>{const m=parId.get(id);if(m&&m.expediteur_id!==s.user_i
 if(ajoute) sauverAcks();
 envoyerAcks(s);
 signalerMessagesRecus(s,lignes.filter(m=>m&&ecrits.has(m.id)));
+if(typeof precharcherPhotosRecues==='function') precharcherPhotosRecues(s,lignes.filter(m=>m&&ecrits.has(m.id)));   // les photos reçues sont gardées sur ce téléphone
 return true;
 }
 
@@ -581,10 +582,12 @@ const miens=m.expediteur_id===chatMoi;
 const premier=auteurPrec!==miens;   // 1er message d'une série du même auteur : il porte la queue de bulle
 auteurPrec=miens;
 const cle=m._attente?String(m.id).replace('attente-',''):String(m.id);
+const media=(m.media_type==='photo'&&m.media_chemin&&!m.supprime&&typeof urlPhotoPrete==='function')?{chemin:m.media_chemin,src:urlPhotoPrete(m.media_chemin),indispo:photoIndisponible(m.media_chemin)}:null;   // photo (messages-photos.js)
+if(m.supprime&&m.media_chemin&&typeof oublierPhotosLocales==='function') oublierPhotosLocales([m.media_chemin]);   // message supprimé : sa photo quitte ce téléphone
 if(m.supprime){
 lignes.push({type:'supprime',miens:miens,premier:premier,heure:heureMsg(m.created_at)});
 }else{
-lignes.push({type:'bulle',miens:miens,premier:premier,attente:!!m._attente,actionnable:true,mid:cle,texte:typoFr(esc(m.texte)),heure:heureMsg(m.created_at),etat:miens?etatMessage(m):'',citation:citationAffichee(m)});
+lignes.push({type:'bulle',miens:miens,premier:premier,attente:!!m._attente,actionnable:true,mid:cle,texte:media?'':typoFr(esc(m.texte)),media:media,heure:heureMsg(m.created_at),etat:miens?etatMessage(m):'',citation:citationAffichee(m)});
 }
 });
 if(!chatMessages.length){
@@ -592,9 +595,17 @@ const moiAcheteur=chatCourant&&chatCourant.acheteurId===chatMoi;
 zone.innerHTML=vueChatVide(moiAcheteur?'Écrivez votre premier message au vendeur.':'Aucun message.');
 }else{
 zone.innerHTML=vueFilChat(lignes);
+if(typeof chargerPhotosFil==='function') chargerPhotosFil();   // charge les photos qui manquent (messages-photos.js)
 }
 accorderSelectionChat();
 if(descendre||proche) window.scrollTo(0,document.body.scrollHeight);
+}
+
+// Un message que je viens d'envoyer directement, sans passer par la file d'attente (photo) : on l'ajoute au fil
+function ajouterMessageEnvoye(c,ligne){
+if(ligne&&c&&chatCourant&&c.acheteurId===chatCourant.acheteurId&&c.vendeurId===chatCourant.vendeurId&&!chatLignes.some(m=>m.id===ligne.id)) chatLignes.push(ligne);
+chatSignature='';
+if(chatCourant) recomposerChat(true);
 }
 
 async function envoyerChat(){
@@ -855,7 +866,9 @@ if(!s||!s.user_id){bandeau('Connectez-vous pour supprimer un message.');return;}
 const enAttente=new Set(choisis.filter(x=>x[1]).map(x=>x[0]));
 const ids=choisis.filter(x=>!x[1]).map(x=>x[0]);
 if(ids.length&&!masquerMessagesLocaux(s.user_id,ids)){bandeau('Suppression impossible sur ce téléphone.','erreur');return;}
-if(ids.length) await supprimerMessagesLocaux(s.user_id,ids);   // effacement réel ; s'il échoue, le message reste au moins caché
+if(ids.length) await supprimerMessagesLocaux(s.user_id,ids);
+const cheminsMedias=ids.map(id=>{const m=chatLignes.find(l=>String(l.id)===String(id));return m&&m.media_chemin;}).filter(Boolean);
+if(cheminsMedias.length&&typeof oublierPhotosLocales==='function') oublierPhotosLocales(cheminsMedias);   // les photos de ces messages quittent aussi ce téléphone   // effacement réel ; s'il échoue, le message reste au moins caché
 if(enAttente.size){
 fileMessages=fileMessages.filter(q=>!enAttente.has(q.cle));   // pas encore partis : on les retire de la file
 sauverFile();
@@ -923,7 +936,14 @@ try{
 const r=await Donnees.messages.supprimer(s,id);
 if(!r.ok) throw new Error(r.status);
 const m=chatLignes.find(x=>String(x.id)===String(id));
-if(m){m.supprime=true;m.texte='Message supprimé';enregistrerMessagesLocaux(s.user_id,[m]);}   // le texte disparaît aussi du téléphone
+if(m){
+const cheminMedia=m.media_chemin;
+m.supprime=true;m.texte='Message supprimé';enregistrerMessagesLocaux(s.user_id,[m]);
+if(cheminMedia){
+Donnees.medias.supprimer(s,[cheminMedia]).catch(()=>{});   // la photo est aussi retirée du serveur
+if(typeof oublierPhotosLocales==='function') oublierPhotosLocales([cheminMedia]);
+}
+}   // le texte disparaît aussi du téléphone
 }catch(e){echecs++;}
 }
 }

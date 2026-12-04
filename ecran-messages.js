@@ -35,7 +35,7 @@ function vueChatPage(){
 return `<div class="entete-ecran"><button class="retour-carre" id="chat-retour" data-action="fermerChat" aria-label="Retour">←</button><button class="retour-carre" id="chat-annuler" data-action="annulerSelection" aria-label="Annuler la sélection">←</button><div class="chat-avatar" id="chat-avatar"></div><span class="chat-compte" id="chat-compte"></span><span class="titre-ecran" id="chat-titre"></span><div class="chat-actions" id="chat-actions"></div><button type="button" class="chat-supprimer" data-action="supprimerSelection" aria-label="Supprimer les messages choisis"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/></svg></button><button type="button" class="chat-plus" data-action="menuChat" aria-label="Plus d’options"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button></div>
 <div id="chat-produit"></div>
 <div id="chat-fil"></div>
-<div class="chat-saisie"><div class="chat-erreur" id="chat-erreur"></div><div class="chat-bloque"><span>Contact bloqué.</span><button type="button" data-action="basculerBlocage">Débloquer</button></div><div class="chat-champ"><div class="chat-reponse"><div class="chat-reponse-corps"><div class="chat-reponse-nom" id="chat-reponse-nom"></div><div class="chat-reponse-texte" id="chat-reponse-texte"></div></div><button type="button" class="chat-reponse-fermer" data-action="annulerReponse" aria-label="Annuler la réponse">✕</button></div><textarea id="chat-texte" rows="1" placeholder="Écrire un message…" maxlength="1000" autocomplete="off"></textarea></div><button id="chat-envoyer" class="chat-envoyer" data-action="envoyerChat" aria-label="Envoyer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg></button></div>`;
+<div class="chat-saisie"><div class="chat-erreur" id="chat-erreur"></div><div class="chat-bloque"><span>Contact bloqué.</span><button type="button" data-action="basculerBlocage">Débloquer</button></div><div class="chat-champ"><div class="chat-reponse"><div class="chat-reponse-corps"><div class="chat-reponse-nom" id="chat-reponse-nom"></div><div class="chat-reponse-texte" id="chat-reponse-texte"></div></div><button type="button" class="chat-reponse-fermer" data-action="annulerReponse" aria-label="Annuler la réponse">✕</button></div><textarea id="chat-texte" rows="1" placeholder="Écrire un message…" maxlength="1000" autocomplete="off"></textarea></div><button type="button" id="chat-photo-btn" class="chat-photo" data-action="choisirPhotoChat" aria-label="Envoyer une photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.6-2.4h6.8L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.6"/></svg></button><input type="file" id="chat-photo-fichier" accept="image/*" hidden><button id="chat-envoyer" class="chat-envoyer" data-action="envoyerChat" aria-label="Envoyer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg></button></div>`;
 }
 
 // Produit dont on parle. d = { nom, prix, ouvrable, fond (valeur CSS prête) }
@@ -60,9 +60,21 @@ if(etat==='envoye') return '<svg class="coches" viewBox="0 0 24 24" aria-label="
 return '<svg class="coches'+(etat==='lu'?' lu':'')+'" viewBox="0 0 24 24" aria-label="'+(etat==='lu'?'Lu':'Distribué')+'" '+trace+'><path d="M2 12.5L5.5 16L6.4 15.1"/><path d="M11.1 10.4L14.5 7"/><path d="M8.5 12.5l3.5 3.5L21 7"/></svg>';
 }
 
+// Photo dans une bulle. e.media = { chemin, src (adresse prête, ou ''), indispo (true si la photo n'existe plus) }
+function vuePhotoBulle(e){
+const m=e.media;
+return '<div class="bulle-photo'+(m.src?' prete':'')+'" data-action="voirPhotoChat" data-arg="'+esc(e.mid)+'"><img data-media="'+esc(m.chemin)+'" alt="Photo" draggable="false"'+(m.src?' src="'+esc(m.src)+'"':'')+'><span class="bulle-photo-etat">'+(m.src?'':(m.indispo?'Photo indisponible':'Chargement…'))+'</span></div>';
+}
+
+// Photo agrandie (un toucher n'importe où la ferme)
+function vueVisionneusePhoto(src){
+return '<div class="visionneuse" id="visionneuse" data-action="fermerPhotoChat"><button type="button" class="visionneuse-fermer" data-action="fermerPhotoChat" aria-label="Fermer">✕</button><img src="'+esc(src)+'" alt="Photo"></div>';
+}
+
 // Le fil. l = liste d'éléments :
 //  { type:'jour', texte } | { type:'sujet', texte, produitId ('' si non cliquable) }
 //  { type:'supprime', miens, heure, premier } | { type:'bulle', miens, premier (true si c'est le 1er message d'une série du même auteur : la bulle a alors sa « queue » >), attente, actionnable (tout message non supprimé : appui long = le choisir pour le supprimer), mid, texte (HTML prêt), heure, etat ('' si ce n'est pas mon message),
+//    media (null, ou { chemin, src, indispo } : photo à la place du texte),
 //    citation (null, ou { id ('' si le message d'origine n'est plus là), auteur, moi (true si c'est mon message), texte } : le message auquel celui-ci répond) }
 // La bulle s'adapte à son texte ; l'heure (et les coches) se place en bas à droite, à côté du texte s'il y a de la place.
 function vueFilChat(l){
@@ -70,6 +82,6 @@ return l.map(e=>{
 if(e.type==='jour') return '<div class="chat-jour">'+esc(e.texte)+'</div>';
 if(e.type==='sujet') return '<div class="chat-sujet'+(e.produitId?' cliquable':'')+'"><span'+(e.produitId?' data-action="ouvrirProduitId" data-arg="'+esc(e.produitId)+'"':'')+'>À propos de : '+esc(e.texte)+'</span></div>';
 if(e.type==='supprime') return '<div class="bulle '+(e.miens?'moi':'autre')+(e.premier?' queue':'')+' supprime">'+(e.premier?'<span class="bulle-queue"></span>':'')+'<i>Message supprimé</i><span class="bulle-meta"><span class="bulle-heure">'+esc(e.heure)+'</span></span></div>';
-return '<div class="bulle '+(e.miens?'moi':'autre')+(e.premier?' queue':'')+(e.attente?' attente':'')+(e.actionnable?' touchable':'')+'"'+(e.actionnable?' data-attente="'+(e.attente?'1':'')+'"':'')+' data-mid="'+esc(e.mid)+'">'+(e.premier?'<span class="bulle-queue"></span>':'')+(e.citation?'<div class="bulle-citation '+(e.citation.moi?'de-moi':'de-autre')+(e.citation.id?' cliquable':'')+'"'+(e.citation.id?' data-action="allerAuMessage" data-arg="'+esc(e.citation.id)+'"':'')+'><div class="bulle-citation-nom">'+esc(e.citation.auteur)+'</div><div class="bulle-citation-texte">'+esc(e.citation.texte)+'</div></div>':'')+'<span class="bulle-txt">'+e.texte+'</span><span class="bulle-meta"><span class="bulle-heure">'+esc(e.heure)+'</span>'+(e.etat?vueCoches(e.etat):'')+'</span></div>';
+return '<div class="bulle '+(e.miens?'moi':'autre')+(e.premier?' queue':'')+(e.attente?' attente':'')+(e.actionnable?' touchable':'')+'"'+(e.actionnable?' data-attente="'+(e.attente?'1':'')+'"':'')+' data-mid="'+esc(e.mid)+'">'+(e.premier?'<span class="bulle-queue"></span>':'')+(e.citation?'<div class="bulle-citation '+(e.citation.moi?'de-moi':'de-autre')+(e.citation.id?' cliquable':'')+'"'+(e.citation.id?' data-action="allerAuMessage" data-arg="'+esc(e.citation.id)+'"':'')+'><div class="bulle-citation-nom">'+esc(e.citation.auteur)+'</div><div class="bulle-citation-texte">'+esc(e.citation.texte)+'</div></div>':'')+(e.media?vuePhotoBulle(e):'<span class="bulle-txt">'+e.texte+'</span>')+'<span class="bulle-meta"><span class="bulle-heure">'+esc(e.heure)+'</span>'+(e.etat?vueCoches(e.etat):'')+'</span></div>';
 }).join('');
 }

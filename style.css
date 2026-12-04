@@ -917,3 +917,20 @@ nav.cache{transform:translateX(-50%) translateY(calc(100% + 40px));pointer-event
 #commande .cmd-stepper input:focus{background:rgba(14,107,71,.12)}
 body.sombre #commande .cmd-stepper input:focus{background:rgba(37,211,102,.14)}
 
+/* Photos dans les messages (étape 6a) */
+.chat-photo{width:44px;height:52px;border:0;background:none;display:flex;align-items:center;justify-content:center;flex-shrink:0;padding:0;color:#6B6254}
+.chat-photo svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.chat-photo:disabled{opacity:.6}
+.chat-photo.occupe{animation:pulsePhoto 1s ease-in-out infinite}
+@keyframes pulsePhoto{50%{opacity:.25}}
+body.sombre .chat-photo{color:#9DB5A5}
+#chat.bloque .chat-photo{display:none}
+#chat .bulle .bulle-photo{display:block;position:relative;width:220px;max-width:100%;min-height:140px;margin:-3px -6px 4px;border-radius:12px;overflow:hidden;background:rgba(0,0,0,.12);cursor:pointer}
+#chat .bulle .bulle-photo img{display:block;width:100%;height:auto;max-height:320px;object-fit:cover;-webkit-user-select:none;user-select:none}
+#chat .bulle .bulle-photo img:not([src]){display:none}
+#chat .bulle .bulle-photo.prete{min-height:0}
+#chat .bulle .bulle-photo-etat{position:absolute;left:0;right:0;top:0;bottom:0;display:flex;align-items:center;justify-content:center;font-size:13px;font-style:normal;opacity:.7}
+#chat .bulle .bulle-photo.prete .bulle-photo-etat{display:none}
+.visionneuse{position:fixed;left:0;right:0;top:0;bottom:0;z-index:250;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);cursor:pointer}
+.visionneuse img{max-width:100%;max-height:100%;object-fit:contain}
+.visionneuse-fermer{position:absolute;top:calc(12px + env(safe-area-inset-top));right:14px;width:44px;height:44px;border:0;border-radius:22px;background:rgba(255,255,255,.18);color:#fff;font-size:20px;font-family:inherit}
