@@ -15,15 +15,20 @@ function vueBoutonsContact(d){
 return '<a class="chat-action appel" href="'+d.tel+'" aria-label="Appeler">'+ICONE_APPEL+'</a><a class="chat-action whatsapp" href="'+d.wa+'" target="_blank" rel="noopener" aria-label="Continuer sur WhatsApp">'+ICONE_WHATSAPP+'</a>';
 }
 
-// ----- liste des conversations -----
-function vueConversationsPage(){
-return '<div class="entete-ecran"><button class="retour-carre" data-action="fermerListe" aria-label="Retour">←</button><button class="retour-carre conv-annuler" data-action="annulerSelectionConv" aria-label="Fermer la sélection">←</button><span class="titre-ecran">Messages</span><span class="conv-compte" id="conv-compte"></span><button type="button" class="conv-supprimer" data-action="supprimerSelectionConv" aria-label="Supprimer les discussions choisies">'+ICONE_POUBELLE+'</button></div><div id="conv-corps" class="conv-liste"><div class="chat-vide">Chargement…</div></div>';
+// Épingle (liste des conversations). barree = true : « désépingler » ; classe facultative (ex. petit repère sur une ligne)
+function vueIconeEpingle(barree,classe){
+return '<svg'+(classe?' class="'+classe+'"':'')+' viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.8a2 2 0 0 1-1.1 1.8l-1.8.9A2 2 0 0 0 5 15.2V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.8a2 2 0 0 0-1.1-1.8l-1.8-.9A2 2 0 0 1 15 10.8V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>'+(barree?'<path d="M3 3l18 18"/>':'')+'</svg>';
 }
 
-// l = [{ i, nonLus, avatar:{fond,initiale}, titre, quand, produit, vous (true si mon message), apercu }]
+// ----- liste des conversations -----
+function vueConversationsPage(){
+return '<div class="entete-ecran"><button class="retour-carre" data-action="fermerListe" aria-label="Retour">←</button><button class="retour-carre conv-annuler" data-action="annulerSelectionConv" aria-label="Fermer la sélection">←</button><span class="titre-ecran">Messages</span><span class="conv-compte" id="conv-compte"></span><button type="button" class="conv-epingler" id="conv-epingler" data-action="epinglerSelectionConv" aria-label="Épingler">'+vueIconeEpingle(false)+'</button><button type="button" class="conv-supprimer" data-action="supprimerSelectionConv" aria-label="Supprimer les discussions choisies">'+ICONE_POUBELLE+'</button></div><div id="conv-corps" class="conv-liste"><div class="chat-vide">Chargement…</div></div>';
+}
+
+// l = [{ i, nonLus, avatar:{fond,initiale}, titre, quand, produit, vous (true si mon message), apercu, epingle (true si épinglée) }]
 function vueConversationsListe(l){
 if(!l.length) return '<div class="chat-vide">Aucun message pour l\'instant.<br>Ouvrez un produit et touchez « Message » pour écrire au vendeur.</div>';
-return l.map(c=>`<div class="conv${c.nonLus?' nonlu':''}" data-action="ouvrirConversation" data-arg="${c.i}">${vueAvatar('conv-img',c.avatar)}<div class="conv-corps"><div class="conv-haut"><span class="conv-nom">${esc(c.titre)}</span><span class="conv-heure">${esc(c.quand)}</span></div><div class="conv-produit">${c.produit?'À propos de : '+esc(c.produit):''}</div><div class="conv-apercu">${c.vous?'Vous : ':''}${esc(c.apercu)}</div></div>${c.nonLus?`<span class="conv-nonlus">${c.nonLus}</span>`:''}</div>`).join('');
+return l.map(c=>`<div class="conv${c.nonLus?' nonlu':''}" data-action="ouvrirConversation" data-arg="${c.i}">${vueAvatar('conv-img',c.avatar)}<div class="conv-corps"><div class="conv-haut"><span class="conv-nom">${esc(c.titre)}</span><span class="conv-heure">${c.epingle?vueIconeEpingle(false,'conv-pin'):''}${esc(c.quand)}</span></div><div class="conv-produit">${c.produit?'À propos de : '+esc(c.produit):''}</div><div class="conv-apercu">${c.vous?'Vous : ':''}${esc(c.apercu)}</div></div>${c.nonLus?`<span class="conv-nonlus">${c.nonLus}</span>`:''}</div>`).join('');
 }
 
 function vueConversationsErreur(){

@@ -3,6 +3,7 @@
 VUES.push('conversations','chat');
 
 let conversations=[];
+let lignesListeConv=[];   // messages qui ont servi à dessiner la liste (pour la redessiner tout de suite, par exemple après un épinglage)
 let origineListe='accueil';
 let chatCourant=null;     // {vendeurId, acheteurId, produitId, produitNom} : produit dont on parle en ce moment
 let contactsAcheteurs={}; // pour le vendeur : {user_id: {nom, telephone, photo}} des acheteurs qui lui ont écrit
@@ -198,12 +199,13 @@ function dessinerListeConversations(s,lignesMsg){
 const cible=document.getElementById('conv-corps');
 if(!cible) return false;
 chargerMasquesChat(s.user_id);
-conversations=grouperConversations(filtrerMessagesEfface(lignesMsg),s.user_id);
+lignesListeConv=lignesMsg;
+conversations=ordonnerEpingles(grouperConversations(filtrerMessagesEfface(lignesMsg),s.user_id),s.user_id);   // les discussions épinglées d'abord (selection-conversations.js)
 afficherBadge(conversations.reduce((t,c)=>t+c.nonLus,0));
 cible.innerHTML=vueConversationsListe(conversations.map((c,i)=>{
 const pers=interlocuteur(c,s.user_id);
 const d=c.dernier;
-return {i:i,nonLus:c.nonLus,avatar:donneesAvatar(pers),titre:pers.nom,quand:quandMsg(d.created_at),produit:c.produitNom||'',vous:d.expediteur_id===s.user_id,apercu:d.texte};
+return {i:i,nonLus:c.nonLus,avatar:donneesAvatar(pers),titre:pers.nom,quand:quandMsg(d.created_at),produit:c.produitNom||'',vous:d.expediteur_id===s.user_id,apercu:d.texte,epingle:estEpingle(c.cle)};
 }));
 majSelectionConv();   // la sélection suit les discussions (selection-conversations.js)
 return true;

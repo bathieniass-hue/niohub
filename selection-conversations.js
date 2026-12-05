@@ -8,7 +8,14 @@
 //  - les copies du téléphone (messages, photos, brouillons pas encore partis) sont vraiment effacées ;
 //  - l'autre personne garde ses messages. Un nouveau message de sa part fait réapparaître la discussion, sans les anciens.
 // Les discussions sont repérées par leur clé « vendeur|acheteur » (l'ordre de la liste change quand un message arrive).
+//
+// Épingler : à côté de la poubelle, le bouton épingle (ou « désépingler » si toutes les discussions choisies le sont déjà).
+// Les discussions épinglées passent en haut de la liste ; l'ordre reste celui du dernier message dans chaque groupe.
+// Les épingles sont gardées sur ce téléphone, par compte (niohub_epingles_v1_<compte>) : elles suivent la règle du masquage
+// après déconnexion et sont effacées avec les autres données du compte (compte.js, PREFIXES_PAR_COMPTE).
 
+const PREFIXE_EPINGLES='niohub_epingles_v1_';
+let epinglesConv=new Set();         // clés des discussions épinglées (compte connecté)
 const selectionConv=new Set();
 let ignorerClicConv=false;          // le toucher qui suit l'appui long ne doit ni ouvrir ni retirer la discussion
 let suppressionConvEnCours=false;
@@ -22,6 +29,22 @@ const t=e&&e.target;
 return t&&t.closest?t.closest('#conv-corps .conv'):null;
 }
 
+function chargerEpinglesConv(uid){
+try{
+const a=JSON.parse(localStorage.getItem(PREFIXE_EPINGLES+uid)||'[]');
+epinglesConv=new Set(Array.isArray(a)?a:[]);
+}catch(e){epinglesConv=new Set();}
+}
+function sauverEpinglesConv(uid){
+try{localStorage.setItem(PREFIXE_EPINGLES+uid,JSON.stringify(Array.from(epinglesConv)));return true;}catch(e){return false;}
+}
+function estEpingle(cle){return epinglesConv.has(cle);}
+// Épinglées d'abord, sans changer l'ordre à l'intérieur de chaque groupe
+function ordonnerEpingles(liste,uid){
+chargerEpinglesConv(uid);
+return liste.filter(c=>epinglesConv.has(c.cle)).concat(liste.filter(c=>!epinglesConv.has(c.cle)));
+}
+
 function majSelectionConv(){
 const page=document.getElementById('conversations');
 if(!page) return;
@@ -32,6 +55,31 @@ lignes.forEach(l=>l.classList.toggle('choisie',selectionConv.has(cleLigneConv(l)
 page.classList.toggle('sel-conv',selectionConv.size>0);
 const n=document.getElementById('conv-compte');
 if(n) n.textContent=selectionConv.size?(selectionConv.size+(selectionConv.size>1?' sélectionnées':' sélectionnée')):'';
+// Bouton épingle : « désépingler » seulement si toutes les discussions choisies sont déjà épinglées
+const b=document.getElementById('conv-epingler');
+if(b&&selectionConv.size){
+const toutes=Array.from(selectionConv).every(k=>epinglesConv.has(k));
+b.innerHTML=vueIconeEpingle(toutes);
+b.setAttribute('aria-label',toutes?'Désépingler':'Épingler');
+}
+}
+
+function basculerEpinglesConv(){
+const uid=(lireSession()||{}).user_id;
+if(!uid||!selectionConv.size) return;
+chargerEpinglesConv(uid);
+const cles=Array.from(selectionConv);
+const toutes=cles.every(k=>epinglesConv.has(k));
+cles.forEach(k=>{if(toutes) epinglesConv.delete(k); else epinglesConv.add(k);});
+if(!sauverEpinglesConv(uid)){
+chargerEpinglesConv(uid);
+bandeau('Impossible d’épingler sur ce téléphone.','erreur');
+return;
+}
+const n=cles.length;
+annulerSelectionConv();
+dessinerListeConversations({user_id:uid},lignesListeConv);   // redessine tout de suite, sans attendre le serveur
+bandeau(toutes?(n>1?'Discussions désépinglées':'Discussion désépinglée'):(n>1?'Discussions épinglées':'Discussion épinglée'));
 }
 
 function basculerSelectionConv(ligne){
@@ -133,6 +181,10 @@ if(chemins.length&&typeof oublierPhotosLocales==='function') await oublierPhotos
 try{localStorage.removeItem(cleCacheChat(c));}catch(e){}
 }
 if(faites.length){
+// Une discussion effacée n'a plus d'épingle
+chargerEpinglesConv(s.user_id);
+faites.forEach(c=>epinglesConv.delete(c.cle));
+sauverEpinglesConv(s.user_id);
 // Messages écrits dans ces discussions mais pas encore partis : retirés de la file
 fileMessages=fileMessages.filter(q=>!faites.some(c=>q.vendeur_id===c.vendeurId&&q.acheteur_id===c.acheteurId));
 sauverFile();

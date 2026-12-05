@@ -579,14 +579,18 @@ body.sombre .chat-plus{color:#EAF3EC}
 .conv:last-child{border-bottom:0}
 .conv{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 /* Sélection de discussions par appui long (selection-conversations.js) */
-.conv-annuler,.conv-compte,.conv-supprimer{display:none}
+.conv-annuler,.conv-compte,.conv-supprimer,.conv-epingler{display:none}
 .conv-compte{flex:1;min-width:0;font-size:22px;font-weight:800;color:#1E1A14;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .conv-supprimer{width:40px;height:44px;flex-shrink:0;padding:0;border:0;background:none;align-items:center;justify-content:center;color:#B4291A}
 .conv-supprimer svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #conversations.sel-conv .entete-ecran>.retour-carre:not(.conv-annuler),#conversations.sel-conv .entete-ecran .titre-ecran{display:none}
 #conversations.sel-conv .conv-annuler{display:block}
 #conversations.sel-conv .conv-compte{display:block}
-#conversations.sel-conv .conv-supprimer{display:flex}
+#conversations.sel-conv .conv-supprimer,#conversations.sel-conv .conv-epingler{display:flex}
+.conv-epingler{width:40px;height:44px;flex-shrink:0;padding:0;border:0;background:none;align-items:center;justify-content:center;color:#0E6B47}
+.conv-epingler svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.conv-pin{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-2px;margin-right:4px}
+body.sombre .conv-epingler{color:#7DDB8A}
 .conv.choisie{background:#DCF2E3;box-shadow:inset 4px 0 0 #0E6B47}
 body.sombre .conv-compte{color:#EAF3EC}
 body.sombre .conv-supprimer{color:#FF8A7E}

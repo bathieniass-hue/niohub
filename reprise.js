@@ -60,6 +60,13 @@ appareil, restriction UPDATE, purge avec corbeille et tâche de nettoyage).
 La purge des messages elle-même reste manuelle : purger_messages(p_max, true).
 
 À faire, une modification à la fois :
+  Épingler des discussions (demande du développeur) : FAIT, version h3p8v5n2w6, à tester. En sélection (liste Messages), un bouton
+     épingle apparaît à côté de la poubelle (« désépingler », icône barrée, si toutes les discussions choisies sont déjà épinglées).
+     Les épinglées passent en haut de la liste (classées par dernier message dans chaque groupe), avec un petit repère épingle à côté
+     de l'heure. Épingles gardées sur le téléphone, par compte (niohub_epingles_v1_<uid>, dans selection-conversations.js), pas sur
+     le serveur ; elles suivent la règle du masquage (PREFIXES_PAR_COMPTE dans compte.js). Une discussion effacée perd son épingle.
+     Pas de limite du nombre d'épingles pour l'instant (à ajouter si besoin).
+
   Sélection de discussions dans la liste Messages (demande du développeur) : FAIT, version g6d2s9u4k7, à tester.
      Nouveau fichier selection-conversations.js (déclaré dans index.html, sw.js et diagnostic.js) : appui long = discussion choisie
      (clé « vendeur|acheteur »), toucher = choisir/retirer, ← ferme la sélection, poubelle en haut. Supprimer une discussion =
@@ -149,7 +156,7 @@ version. Je suis débutant, je travaille depuis mon téléphone : explique
 simplement, en français, avec les risques et les tests. Ne code qu'après
 m'avoir détaillé ce qui change et comment le tester, une modification à la
 fois. Où on en est : chantier Local-First des messages, étapes 1 à 5 faites ;
-points a et b livrés ; étape 6a-2 (photos) testée et validée. Avant 6b, petits réglages (données du compte, puis affichage des listes achats/commandes : sélection par appui long, version r4w7j2e8x5 ; puis sélection et suppression de discussions dans Messages, version g6d2s9u4k7, à tester) :
+points a et b livrés ; étape 6a-2 (photos) testée et validée. Avant 6b, petits réglages (données du compte, puis affichage des listes achats/commandes : sélection par appui long, version r4w7j2e8x5 ; puis sélection et suppression de discussions dans Messages, version g6d2s9u4k7 ; puis épingler des discussions, version h3p8v5n2w6, à tester) :
 A livré (données masquées 30 jours après déconnexion), B (favoris par compte) et C (petits caches) livrés, dernière version c8n3v6y1p9, à tester ; puis
 test d'expiration ; ensuite 6b vocaux, 6c suppression après 7 jours, puis le reste de la liste de reprise.js. Le connecteur Supabase est connecté : tu peux appliquer
 le SQL toi-même, mais montre-le moi et attends mon « Oui ». Termine chaque étape par
