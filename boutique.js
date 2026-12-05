@@ -139,6 +139,7 @@ afficherPage('detail-vente');
 async function voirCommandes(){
 const s=await sessionValide();
 if(!s||!s.user_id){bandeau('Connectez-vous dans Profil.');montrer('profil');return;}
+annulerSelectionCmd();
 const p=creerPage('commandes-page');
 p.innerHTML=vueCommandesPage();
 installerRechercheCommandes();
@@ -154,7 +155,7 @@ try{
 if(commandesCache.some(c=>c.produit_id&&!distants.some(p=>String(p.id)===String(c.produit_id)))) await assurerCatalogueComplet();
 }catch(e){}
 dessinerListeCommandes();
-}catch(e){document.getElementById('liste-commandes').textContent='Erreur de chargement. Vérifiez votre connexion.';}
+}catch(e){const zoneErreur=document.getElementById('liste-commandes');if(zoneErreur) messageListeCmd(zoneErreur,'Erreur de chargement. Vérifiez votre connexion.');}
 }
 
 function dateCourte(x){
@@ -183,7 +184,7 @@ return 'Commandée le '+dateCourte(c.created_at);
 function dessinerListeCommandes(){
 const zone=document.getElementById('liste-commandes');
 if(!zone) return;
-if(!commandesCache.length){zone.textContent='Aucune commande pour l\'instant.';return;}
+if(!commandesCache.length){messageListeCmd(zone,'Aucune commande pour l\'instant.');majSelectionCmd();return;}
 const champ=document.getElementById('cmd-recherche');
 const q=(champ?champ.value:'').trim().toLowerCase();
 const l=[];
@@ -194,8 +195,9 @@ if(q&&!texte.includes(q)) return;
 if(!statutCorrespond(filtreCommandes,st)) return;
 l.push({i:i,id:c.id,fond:fondProduitCommande(c),produit:c.produit,quantite:c.quantite,client:c.nom_client,total:c.total?Number(c.total).toLocaleString('fr-FR')+' FCFA':'',statut:st,couleur:couleurStatut(st),date:dateCommandeTexte(c),enCours:st!=='Livrée'&&st!=='Annulée'});
 });
-if(!l.length){zone.textContent=q?'Aucune commande ne correspond à « '+q+' ».':'Aucune commande dans cette catégorie.';return;}
-zone.innerHTML=vueCommandesListe(l);
+if(!l.length){messageListeCmd(zone,q?'Aucune commande ne correspond à « '+q+' ».':'Aucune commande dans cette catégorie.');majSelectionCmd();return;}
+contenuListeCmd(zone,vueCommandesListe(l));
+majSelectionCmd();
 }
 
 // Loupe en haut à droite : ouvre ou ferme la barre de recherche des commandes
@@ -203,6 +205,7 @@ function basculerRechercheCommandes(){
 const barre=document.getElementById('cmd-barre');
 const champ=document.getElementById('cmd-recherche');
 if(!barre||!champ) return;
+annulerSelectionCmd();
 const ouvre=!barre.classList.contains('ouvert');
 barre.classList.toggle('ouvert',ouvre);
 if(ouvre){champ.focus();}
@@ -211,6 +214,7 @@ else{champ.value='';champ.blur();dessinerListeCommandes();}
 
 // Puces du haut (Tout, En cours, À préparer…) : la liste ne montre que les commandes de ce statut
 function choisirFiltreCommandes(cle){
+annulerSelectionCmd();
 filtreCommandes=cle;
 marquerPuce('cmd-puces',cle);
 dessinerListeCommandes();
@@ -219,7 +223,7 @@ dessinerListeCommandes();
 function installerRechercheCommandes(){
 const champ=document.getElementById('cmd-recherche');
 if(!champ) return;
-champ.addEventListener('input',()=>dessinerListeCommandes());
+champ.addEventListener('input',()=>{annulerSelectionCmd();dessinerListeCommandes();});
 champ.addEventListener('keydown',e=>{if(e.key==='Enter') champ.blur();});   // le clavier se ferme
 }
 
@@ -250,6 +254,43 @@ return;
 }
 commandesCache=commandesCache.filter(x=>String(x.id)!==String(id));
 bandeau('Commande supprimée');
+dessinerListeCommandes();
+}
+
+// Supprimer les commandes choisies par appui long (voir liste-commandes.js). Une seule confirmation pour toutes.
+// Seules les commandes livrées ou annulées sont supprimées : celles qui sont en cours restent dans la liste.
+async function supprimerSelectionCommandes(){
+const cibles=Array.from(selectionCmd).map(id=>commandesCache.find(x=>String(x.id)===String(id))).filter(Boolean);
+if(!cibles.length){annulerSelectionCmd();return;}
+const finis=cibles.filter(c=>commandeTerminee(c.statut||'À préparer'));
+const gardes=cibles.length-finis.length;
+if(!finis.length){
+bandeau(cibles.length>1
+?'Ces commandes sont en cours : terminez-les ou annulez-les d\'abord pour pouvoir les supprimer.'
+:'Cette commande est en cours : terminez-la ou annulez-la d\'abord pour pouvoir la supprimer.','erreur');
+return;
+}
+const n=finis.length;
+const message=(n===1
+?'La commande de « '+(finis[0].produit||'')+' » sera retirée de votre liste. Le client garde son achat de son côté.'
+:n+' commandes seront retirées de votre liste. Les clients gardent leurs achats de leur côté.')
++(gardes?' '+(gardes===1?'1 commande en cours reste':gardes+' commandes en cours restent')+' dans la liste.':'');
+if(!(await confirmer(message,{titre:n===1?'Supprimer cette commande ?':'Supprimer '+n+' commandes ?',ok:'Supprimer',annuler:'Annuler',danger:true}))) return;
+const s=await sessionValide();
+if(!s||!s.user_id){bandeau('Connectez-vous dans Profil.');return;}
+const faits=new Set();
+let echecs=0;
+for(const c of finis){
+try{
+const r=await Donnees.commandes.masquerCommande(s,c.id);
+if(r.ok&&(await r.json())===true) faits.add(String(c.id));
+else echecs++;
+}catch(e){echecs++;}
+}
+commandesCache=commandesCache.filter(x=>!faits.has(String(x.id)));
+annulerSelectionCmd();
+if(echecs) bandeau(faits.size?faits.size+' supprimée(s), '+echecs+' n\'ont pas pu l\'être. Vérifiez votre connexion.':'Suppression impossible. Vérifiez votre connexion.','erreur');
+else bandeau(faits.size>1?'Commandes supprimées':'Commande supprimée');
 dessinerListeCommandes();
 }
 

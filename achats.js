@@ -54,6 +54,7 @@ async function voirAchats(){
   origineAchats=(typeof vueCourante!=='undefined'&&vueCourante==='profil')?'profil':'accueil';
   const s=await sessionValide();
   if(!s||!s.user_id){bandeau('Connectez-vous dans Profil.');montrer('profil');return;}
+  annulerSelectionCmd();
   const p=pageAchats(PAGE_ACHATS);
   p.innerHTML=vueAchats();
   installerRechercheAchats();
@@ -71,7 +72,8 @@ async function voirAchats(){
     }catch(e){}
     dessinerListeAchats();
   }catch(e){
-    document.getElementById('liste-achats').innerHTML=vueAchatsErreur();
+    const zoneErreur=document.getElementById('liste-achats');
+    if(zoneErreur){zoneErreur.classList.add('cmd-centre');zoneErreur.innerHTML='<div>'+vueAchatsErreur()+'</div>';}
   }
 }
 
@@ -79,7 +81,7 @@ async function voirAchats(){
 function dessinerListeAchats(){
   const zone=document.getElementById('liste-achats');
   if(!zone) return;
-  if(!achatsCache.length){zone.textContent='Vous n\'avez pas encore passé de commande.';return;}
+  if(!achatsCache.length){messageListeCmd(zone,'Vous n\'avez pas encore passé de commande.');majSelectionCmd();return;}
   const champ=document.getElementById('ach-recherche');
   const q=(champ?champ.value:'').trim().toLowerCase();
   const l=[];
@@ -92,8 +94,9 @@ function dessinerListeAchats(){
     if(!statutCorrespond(filtreAchats,st)) return;
     l.push({id:c.id,fond:fondProduitCommande(c),produit:c.produit,quantite:c.quantite,vendeur:vendeur,total:c.total?Number(c.total).toLocaleString('fr-FR')+' FCFA':'',statut:st,couleur:couleurStatut(st),date:dateCommandeTexte(c),enCours:st!=='Livrée'&&st!=='Annulée'});
   });
-  if(!l.length){zone.textContent=q?'Aucun achat ne correspond à « '+q+' ».':'Aucun achat dans cette catégorie.';return;}
-  zone.innerHTML=vueAchatsListe({achats:l});
+  if(!l.length){messageListeCmd(zone,q?'Aucun achat ne correspond à « '+q+' ».':'Aucun achat dans cette catégorie.');majSelectionCmd();return;}
+  contenuListeCmd(zone,vueAchatsListe({achats:l}));
+  majSelectionCmd();
 }
 
 // Loupe en haut à droite : ouvre ou ferme la barre de recherche des achats
@@ -101,6 +104,7 @@ function basculerRechercheAchats(){
   const barre=document.getElementById('ach-barre');
   const champ=document.getElementById('ach-recherche');
   if(!barre||!champ) return;
+  annulerSelectionCmd();
   const ouvre=!barre.classList.contains('ouvert');
   barre.classList.toggle('ouvert',ouvre);
   if(ouvre){champ.focus();}
@@ -109,6 +113,7 @@ function basculerRechercheAchats(){
 
 // Puces du haut (Tout, En cours, À préparer…) : la liste ne montre que les achats de ce statut
 function choisirFiltreAchats(cle){
+  annulerSelectionCmd();
   filtreAchats=cle;
   marquerPuce('ach-puces',cle);
   dessinerListeAchats();
@@ -117,7 +122,7 @@ function choisirFiltreAchats(cle){
 function installerRechercheAchats(){
   const champ=document.getElementById('ach-recherche');
   if(!champ) return;
-  champ.addEventListener('input',()=>dessinerListeAchats());
+  champ.addEventListener('input',()=>{annulerSelectionCmd();dessinerListeAchats();});
   champ.addEventListener('keydown',e=>{if(e.key==='Enter') champ.blur();});
 }
 
@@ -245,5 +250,42 @@ async function supprimerAchat(id){
   }
   achatsCache=achatsCache.filter(x=>String(x.id)!==String(id));
   bandeau('Achat supprimé');
+  dessinerListeAchats();
+}
+
+// Supprimer les achats choisis par appui long (voir liste-commandes.js). Une seule confirmation pour tous.
+// Seuls les achats livrés ou annulés sont supprimés : ceux qui sont en cours ou expédiés restent dans la liste.
+async function supprimerSelectionAchats(){
+  const cibles=Array.from(selectionCmd).map(achatParId).filter(Boolean);
+  if(!cibles.length){annulerSelectionCmd();return;}
+  const finis=cibles.filter(c=>commandeTerminee(c.statut||'À préparer'));
+  const gardes=cibles.length-finis.length;
+  if(!finis.length){
+    bandeau(cibles.length>1
+      ?'Ces achats sont en cours : annulez-les d\'abord ou attendez la livraison pour pouvoir les supprimer.'
+      :'Cet achat est en cours : annulez-le d\'abord ou attendez la livraison pour pouvoir le supprimer.','erreur');
+    return;
+  }
+  const n=finis.length;
+  const message=(n===1
+    ?'« '+(finis[0].produit||'')+' » sera retiré de votre liste. Le vendeur garde cette commande de son côté.'
+    :n+' achats seront retirés de votre liste. Les vendeurs gardent leurs commandes de leur côté.')
+    +(gardes?' '+(gardes===1?'1 achat en cours reste':gardes+' achats en cours restent')+' dans la liste.':'');
+  if(!(await confirmer(message,{titre:n===1?'Supprimer cet achat ?':'Supprimer '+n+' achats ?',ok:'Supprimer',annuler:'Annuler',danger:true}))) return;
+  const s=await sessionValide();
+  if(!s||!s.user_id){bandeau('Connectez-vous dans Profil.');return;}
+  const faits=new Set();
+  let echecs=0;
+  for(const c of finis){
+    try{
+      const r=await Donnees.commandes.masquerAchat(s,c.id);
+      if(r.ok&&(await r.json())===true) faits.add(String(c.id));
+      else echecs++;
+    }catch(e){echecs++;}
+  }
+  achatsCache=achatsCache.filter(x=>!faits.has(String(x.id)));
+  annulerSelectionCmd();
+  if(echecs) bandeau(faits.size?faits.size+' supprimé(s), '+echecs+' n\'ont pas pu l\'être. Vérifiez votre connexion.':'Suppression impossible. Vérifiez votre connexion.','erreur');
+  else bandeau(faits.size>1?'Achats supprimés':'Achat supprimé');
   dessinerListeAchats();
 }

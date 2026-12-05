@@ -1,6 +1,6 @@
-// Listes « Mes achats » et « Commandes » : logique commune (filtres par puces, balayage et appui long pour supprimer).
+// Listes « Mes achats » et « Commandes » : logique commune (filtres par puces, balayage pour supprimer, appui long pour choisir plusieurs lignes).
 // L'affichage : ecran-liste-commandes.js (vuePuces, vueListeCmd). Le style : style.css (.cmd-puce, .cmd-swipe, .cmd-poubelle).
-// Les clics de la poubelle passent par ecran-liaisons.js (actions supprimerAchat, supprimerCommande) : l'appui long « touche » cette poubelle.
+// Les clics de la poubelle passent par ecran-liaisons.js (actions supprimerAchat, supprimerCommande). L'appui long, lui, choisit la ligne (sélection, plus bas).
 
 const PUCES_CMD=[
 {cle:'tout',libelle:'Tout'},
@@ -42,6 +42,58 @@ if(on) choisie=b;
 if(choisie) zone.scrollTo({left:choisie.offsetLeft-(zone.clientWidth-choisie.offsetWidth)/2,behavior:'smooth'});
 }
 
+// ---------- messages au milieu de l'écran (liste vide, chargement, erreur) ----------
+function messageListeCmd(zone,texte){zone.classList.add('cmd-centre');zone.textContent=texte;}
+function contenuListeCmd(zone,html){zone.classList.remove('cmd-centre');zone.innerHTML=html;}
+
+// ---------- sélection (appui long) ----------
+// Appui long sur une ligne : elle est choisie ; ensuite un simple toucher choisit ou retire d'autres lignes.
+// En-tête (style.css, .page.sel-cmd) : la flèche ← ferme la sélection, le nombre choisi s'affiche, la poubelle remplace la loupe.
+// La suppression elle-même est propre à chaque écran : supprimerSelectionAchats (achats.js), supprimerSelectionCommandes (boutique.js).
+const selectionCmd=new Set();   // identifiants (texte) des lignes choisies
+let pageSelectionCmd='';        // page concernée : 'achats-page' ou 'commandes-page'
+
+function majSelectionCmd(){
+const page=pageSelectionCmd?document.getElementById(pageSelectionCmd):null;
+document.querySelectorAll('.page.sel-cmd').forEach(p=>{if(p!==page) p.classList.remove('sel-cmd');});
+if(!page){selectionCmd.clear();return;}
+// On ne garde que les lignes encore affichées (la liste a pu être redessinée)
+const presents=new Set();
+page.querySelectorAll('.cmd-swipe .cmd-poubelle').forEach(b=>presents.add(b.getAttribute('data-arg')));
+Array.from(selectionCmd).forEach(id=>{if(!presents.has(id)) selectionCmd.delete(id);});
+page.classList.toggle('sel-cmd',selectionCmd.size>0);
+const n=page.querySelector('.cmd-compte');
+if(n) n.textContent=selectionCmd.size?(selectionCmd.size+(selectionCmd.size>1?' sélectionnés':' sélectionné')):'';
+page.querySelectorAll('.cmd-swipe').forEach(z=>{
+const b=z.querySelector('.cmd-poubelle');
+z.classList.toggle('choisie',!!b&&selectionCmd.has(b.getAttribute('data-arg')));
+});
+}
+
+function basculerSelectionCmd(zone){
+const b=zone.querySelector('.cmd-poubelle');
+const page=zone.closest('.page');
+if(!b||!page) return;
+if(pageSelectionCmd!==page.id){selectionCmd.clear();pageSelectionCmd=page.id;}
+const id=b.getAttribute('data-arg');
+if(selectionCmd.has(id)) selectionCmd.delete(id);
+else selectionCmd.add(id);
+fermerLignesCmd();
+majSelectionCmd();
+}
+
+function annulerSelectionCmd(){
+selectionCmd.clear();
+majSelectionCmd();
+}
+
+// Quitter l'écran ferme la sélection
+const montrerAvantSelectionCmd=montrer;
+montrer=function(vue){
+if(selectionCmd.size&&vue!==pageSelectionCmd) annulerSelectionCmd();
+montrerAvantSelectionCmd(vue);
+};
+
 // ---------- balayage vers la gauche (poubelle) et appui long ----------
 const LARGEUR_POUBELLE=72;   // même valeur que dans style.css (.cmd-poubelle)
 const DUREE_APPUI=500;
@@ -74,14 +126,15 @@ fermerLignesCmd(zone);   // toucher ailleurs referme la ligne ouverte
 finirGeste();
 if(!zone||e.target.closest('.cmd-poubelle')) return;
 clicBloque=false;
+if(selectionCmd.size) return;   // en sélection : pas de balayage ni d'appui long, un toucher choisit ou retire (voir plus bas)
 gesteCmd={zone:zone,ligne:zone.querySelector('.cmd-ligne'),x:e.clientX,y:e.clientY,base:zone.classList.contains('ouvert')?-LARGEUR_POUBELLE:0,mode:'',pos:0,minuteur:null};
 gesteCmd.minuteur=setTimeout(function(){
 if(!gesteCmd||gesteCmd.mode) return;
-const poubelle=gesteCmd.zone.querySelector('.cmd-poubelle');
+const zoneChoisie=gesteCmd.zone;
 finirGeste();
 if(navigator.vibrate) navigator.vibrate(15);
-if(poubelle) poubelle.click();   // même chemin que la poubelle touchée
-bloquerClic();                   // le clic qui suit le relâchement ne doit pas ouvrir la ligne
+basculerSelectionCmd(zoneChoisie);   // l'appui long choisit la ligne
+bloquerClic();                       // le clic qui suit le relâchement ne doit ni ouvrir la ligne ni la retirer
 },DUREE_APPUI);
 });
 
@@ -125,6 +178,8 @@ document.addEventListener('click',function(e){
 const poubelle=e.target.closest?e.target.closest('.cmd-poubelle'):null;
 if(poubelle) return;
 if(clicBloque){e.preventDefault();e.stopPropagation();return;}
+const ligneChoix=e.target.closest?e.target.closest('.cmd-swipe'):null;
+if(ligneChoix&&selectionCmd.size){e.preventDefault();e.stopPropagation();basculerSelectionCmd(ligneChoix);return;}
 const zone=e.target.closest?e.target.closest('.cmd-swipe.ouvert'):null;
 if(zone){e.preventDefault();e.stopPropagation();zone.classList.remove('ouvert');}
 },true);

@@ -60,6 +60,15 @@ appareil, restriction UPDATE, purge avec corbeille et tâche de nettoyage).
 La purge des messages elle-même reste manuelle : purger_messages(p_max, true).
 
 À faire, une modification à la fois :
+  Listes « Mes achats » et « Commandes » (demande du développeur) : FAIT, version r4w7j2e8x5, à tester :
+     1) filtres espacés du titre (style.css, .cmd-fixe), 2) texte au milieu quand la liste est vide, en chargement ou en erreur
+     (messageListeCmd / contenuListeCmd, classe cmd-centre), 3) appui long = sélection (selectionCmd dans liste-commandes.js ;
+     en-tête .page.sel-cmd : ← ferme la sélection, nombre choisi, poubelle ; supprimerSelectionAchats dans achats.js,
+     supprimerSelectionCommandes dans boutique.js). Choix du développeur : les produits en cours peuvent être choisis,
+     mais seuls les livrés/annulés sont supprimés (les autres restent, avec un message). Une seule confirmation.
+     Le balayage + poubelle rouge est inchangé. Changer de filtre, chercher ou quitter l'écran ferme la sélection.
+     Attention : annulerSelection / supprimerSelection existent déjà pour les messages (messages.js) : d'où les noms ...Cmd.
+
   Réglages avant 6b (décidés avec le développeur) : données du compte masquées 30 jours après la déconnexion.
   A) FAIT, version m5q8d3w6r2, à tester : à la déconnexion on n'efface plus tout, on note « masqué jusqu'à »
      (localStorage niohub_masque_v1 = {uid, jusqu}, durée NIOHUB_MASQUE_JOURS dans config.js, 30 jours).
@@ -132,7 +141,7 @@ version. Je suis débutant, je travaille depuis mon téléphone : explique
 simplement, en français, avec les risques et les tests. Ne code qu'après
 m'avoir détaillé ce qui change et comment le tester, une modification à la
 fois. Où on en est : chantier Local-First des messages, étapes 1 à 5 faites ;
-points a et b livrés ; étape 6a-2 (photos) testée et validée. Avant 6b, petits réglages sur les données du compte :
+points a et b livrés ; étape 6a-2 (photos) testée et validée. Avant 6b, petits réglages (données du compte, puis affichage des listes achats/commandes : sélection par appui long, version r4w7j2e8x5, à tester) :
 A livré (données masquées 30 jours après déconnexion), B (favoris par compte) et C (petits caches) livrés, dernière version c8n3v6y1p9, à tester ; puis
 test d'expiration ; ensuite 6b vocaux, 6c suppression après 7 jours, puis le reste de la liste de reprise.js. Le connecteur Supabase est connecté : tu peux appliquer
 le SQL toi-même, mais montre-le moi et attends mon « Oui ». Termine chaque étape par

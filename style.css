@@ -756,7 +756,7 @@ body.sombre .page select{background:#0F2418;border-color:#24472F;color:#EAF3EC}
 .cmd-liste{color:#6B6254;font-size:14px}
 .cmd-loupe{width:40px;height:40px}
 .cmd-barre{display:none}
-.cmd-fixe{position:sticky;top:70px;z-index:14;background:#FBF7EE;margin:-11px -20px 4px;padding:0 20px}
+.cmd-fixe{position:sticky;top:70px;z-index:14;background:#FBF7EE;margin:-11px -20px 4px;padding:0 20px 12px}
 .cmd-barre.ouvert{display:flex;align-items:center;gap:8px;padding:6px 0 4px}
 .cmd-barre input{flex:1;min-width:0;margin:0}
 .cmd-bloc{margin-top:6px;margin-bottom:14px;padding:4px 0;overflow:hidden}
@@ -790,6 +790,21 @@ body.sombre .page select{background:#0F2418;border-color:#24472F;color:#EAF3EC}
 .cmd-det-ligne:last-child{border-bottom:0}
 .cmd-det-lib{width:92px;flex-shrink:0;color:#6B6254}
 .cmd-det-val{flex:1;min-width:0;font-weight:bold;overflow-wrap:anywhere}
+/* Liste vide, chargement ou erreur : le texte est au milieu de l'écran */
+.cmd-liste.cmd-centre{display:flex;align-items:center;justify-content:center;text-align:center;min-height:calc(100vh - 240px);min-height:calc(100dvh - 240px);padding:0 24px}
+/* Sélection par appui long : en-tête (flèche qui ferme, nombre choisi, poubelle) et ligne choisie */
+.cmd-annuler,.cmd-compte,.cmd-supprimer{display:none}
+.cmd-annuler{order:-2}
+.cmd-compte{order:-1;flex:1;min-width:0;font-size:22px;font-weight:800;color:#1E1A14;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cmd-supprimer{width:40px;height:44px;flex-shrink:0;padding:0;border:0;background:none;align-items:center;justify-content:center;color:#B4291A}
+.cmd-supprimer svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.page.sel-cmd>header>.retour,.page.sel-cmd>header>.retour+span,.page.sel-cmd>header>.cmd-loupe{display:none}
+.page.sel-cmd>header>.cmd-annuler,.page.sel-cmd>header>.cmd-supprimer{display:flex}
+.page.sel-cmd>header>.cmd-compte{display:block}
+.cmd-swipe.choisie .cmd-ligne{background:#DCF2E3;box-shadow:inset 4px 0 0 #0E6B47}
+body.sombre .cmd-compte{color:#EAF3EC}
+body.sombre .cmd-supprimer{color:#FF8A7E}
+body.sombre .cmd-swipe.choisie .cmd-ligne{background:#17402A;box-shadow:inset 4px 0 0 #3BBF4B}
 body.sombre .cmd-fixe{background:#07130C}
 body.sombre .cmd-swipe,body.sombre .cmd-det-ligne{border-bottom-color:#24472F}
 body.sombre .cmd-ligne{background:#0F2418}
