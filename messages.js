@@ -181,6 +181,7 @@ const s=await sessionValide();
 if(!s||!s.user_id){bandeau('Connectez-vous dans Profil pour voir vos messages.');montrer('profil');return;}
 if(vueCourante!=='chat'&&vueCourante!=='conversations') origineListe=(vueCourante==='boutique')?'boutique':'accueil';
 const p=document.getElementById('conversations');
+annulerSelectionConv();
 p.innerHTML=vueConversationsPage();
 montrer('conversations');
 await rafraichirListe();
@@ -204,6 +205,7 @@ const pers=interlocuteur(c,s.user_id);
 const d=c.dernier;
 return {i:i,nonLus:c.nonLus,avatar:donneesAvatar(pers),titre:pers.nom,quand:quandMsg(d.created_at),produit:c.produitNom||'',vous:d.expediteur_id===s.user_id,apercu:d.texte};
 }));
+majSelectionConv();   // la sélection suit les discussions (selection-conversations.js)
 return true;
 }
 

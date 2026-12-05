@@ -17,7 +17,7 @@ return '<a class="chat-action appel" href="'+d.tel+'" aria-label="Appeler">'+ICO
 
 // ----- liste des conversations -----
 function vueConversationsPage(){
-return '<div class="entete-ecran"><button class="retour-carre" data-action="fermerListe" aria-label="Retour">←</button><span class="titre-ecran">Messages</span></div><div id="conv-corps" class="conv-liste"><div class="chat-vide">Chargement…</div></div>';
+return '<div class="entete-ecran"><button class="retour-carre" data-action="fermerListe" aria-label="Retour">←</button><button class="retour-carre conv-annuler" data-action="annulerSelectionConv" aria-label="Fermer la sélection">←</button><span class="titre-ecran">Messages</span><span class="conv-compte" id="conv-compte"></span><button type="button" class="conv-supprimer" data-action="supprimerSelectionConv" aria-label="Supprimer les discussions choisies">'+ICONE_POUBELLE+'</button></div><div id="conv-corps" class="conv-liste"><div class="chat-vide">Chargement…</div></div>';
 }
 
 // l = [{ i, nonLus, avatar:{fond,initiale}, titre, quand, produit, vous (true si mon message), apercu }]

@@ -60,6 +60,14 @@ appareil, restriction UPDATE, purge avec corbeille et tâche de nettoyage).
 La purge des messages elle-même reste manuelle : purger_messages(p_max, true).
 
 À faire, une modification à la fois :
+  Sélection de discussions dans la liste Messages (demande du développeur) : FAIT, version g6d2s9u4k7, à tester.
+     Nouveau fichier selection-conversations.js (déclaré dans index.html, sw.js et diagnostic.js) : appui long = discussion choisie
+     (clé « vendeur|acheteur »), toucher = choisir/retirer, ← ferme la sélection, poubelle en haut. Supprimer une discussion =
+     « Effacer la discussion » du menu du chat (Donnees.contacts.effacer, serveur : heure d'effacement, tous mes appareils) pour
+     plusieurs à la fois, + effacement réel des copies du téléphone (messages, photos, brouillons pas encore partis) + messages non
+     lus marqués lus. L'autre personne garde ses messages ; un nouveau message fait réapparaître la discussion sans les anciens.
+     Les photos que j'ai envoyées restent sur le serveur jusqu'à l'étape 6c (suppression après 7 jours).
+
   Listes « Mes achats » et « Commandes » (demande du développeur) : FAIT, version r4w7j2e8x5, à tester :
      1) filtres espacés du titre (style.css, .cmd-fixe), 2) texte au milieu quand la liste est vide, en chargement ou en erreur
      (messageListeCmd / contenuListeCmd, classe cmd-centre), 3) appui long = sélection (selectionCmd dans liste-commandes.js ;
@@ -141,7 +149,7 @@ version. Je suis débutant, je travaille depuis mon téléphone : explique
 simplement, en français, avec les risques et les tests. Ne code qu'après
 m'avoir détaillé ce qui change et comment le tester, une modification à la
 fois. Où on en est : chantier Local-First des messages, étapes 1 à 5 faites ;
-points a et b livrés ; étape 6a-2 (photos) testée et validée. Avant 6b, petits réglages (données du compte, puis affichage des listes achats/commandes : sélection par appui long, version r4w7j2e8x5, à tester) :
+points a et b livrés ; étape 6a-2 (photos) testée et validée. Avant 6b, petits réglages (données du compte, puis affichage des listes achats/commandes : sélection par appui long, version r4w7j2e8x5 ; puis sélection et suppression de discussions dans Messages, version g6d2s9u4k7, à tester) :
 A livré (données masquées 30 jours après déconnexion), B (favoris par compte) et C (petits caches) livrés, dernière version c8n3v6y1p9, à tester ; puis
 test d'expiration ; ensuite 6b vocaux, 6c suppression après 7 jours, puis le reste de la liste de reprise.js. Le connecteur Supabase est connecté : tu peux appliquer
 le SQL toi-même, mais montre-le moi et attends mon « Oui ». Termine chaque étape par

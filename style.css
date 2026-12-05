@@ -577,6 +577,20 @@ body.sombre .chat-plus{color:#EAF3EC}
 .conv-apercu{font-size:13px;color:#6B6254;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .conv.nonlu .conv-apercu{color:#1E1A14;font-weight:bold}
 .conv:last-child{border-bottom:0}
+.conv{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* Sélection de discussions par appui long (selection-conversations.js) */
+.conv-annuler,.conv-compte,.conv-supprimer{display:none}
+.conv-compte{flex:1;min-width:0;font-size:22px;font-weight:800;color:#1E1A14;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.conv-supprimer{width:40px;height:44px;flex-shrink:0;padding:0;border:0;background:none;align-items:center;justify-content:center;color:#B4291A}
+.conv-supprimer svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#conversations.sel-conv .entete-ecran>.retour-carre:not(.conv-annuler),#conversations.sel-conv .entete-ecran .titre-ecran{display:none}
+#conversations.sel-conv .conv-annuler{display:block}
+#conversations.sel-conv .conv-compte{display:block}
+#conversations.sel-conv .conv-supprimer{display:flex}
+.conv.choisie{background:#DCF2E3;box-shadow:inset 4px 0 0 #0E6B47}
+body.sombre .conv-compte{color:#EAF3EC}
+body.sombre .conv-supprimer{color:#FF8A7E}
+body.sombre .conv.choisie{background:#17402A;box-shadow:inset 4px 0 0 #3BBF4B}
 .conv-nonlus{min-width:22px;height:22px;border-radius:11px;background:#0E6B47;color:#fff;font-size:12px;font-weight:bold;text-align:center;line-height:22px;padding:0 6px;flex-shrink:0}
 .chat-produit{display:flex;gap:14px;align-items:center;background:#fff;border:1px solid #EDE5D3;border-radius:18px;padding:12px;margin:4px 0 8px}
 .chat-produit.cliquable{cursor:pointer}
