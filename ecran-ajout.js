@@ -22,6 +22,7 @@
 <div class="ep-nom" id="ep-nom"></div>
 <label id="ep-titre-prix">Prix (FCFA)</label>
 <input id="prix" type="text" inputmode="numeric" autocomplete="off" placeholder="Ex. 25.000">
+<div class="prix-alerte" id="prix-alerte" hidden></div>
 <!-- La description est reprise par details-produit.js, qui la place dans la carte des détails (devant « Prix ») -->
 <label>Description</label>
 <textarea id="desc" placeholder="Décrivez le produit"></textarea>

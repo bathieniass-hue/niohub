@@ -34,6 +34,7 @@ return `<header><button class="retour" data-action="modifRetour">←</button><sp
 <input id="mp-nom" placeholder="Ex. Boubou brodé" maxlength="100">
 <label>Prix (FCFA)</label>
 <input id="mp-prix" type="text" inputmode="numeric" autocomplete="off" placeholder="Ex. 25.000">
+<div class="prix-alerte" id="mp-prix-alerte" hidden></div>
 <label>Catégorie</label>
 <select id="mp-categorie"><option value="">Choisir</option>${d.categories.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('')}</select>
 <label>État</label>

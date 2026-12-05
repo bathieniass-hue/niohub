@@ -17,10 +17,7 @@ let monProduitOrigine=null;    // { vue, y } : l'écran d'où l'on a ouvert le p
 const pageMonProduit=creerPage('monproduit');
 const pageModifProduit=creerPage('modifprod');
 pageModifProduit.innerHTML=vueModifProduit({categories:CATEGORIES_PRODUIT,etats:ETATS_PRODUIT,couleurs:COULEURS_PRODUIT});
-document.getElementById('mp-prix').addEventListener('input',()=>{
-const c=document.getElementById('mp-prix');
-c.value=formaterPrixSaisie(c.value);
-});
+lierSaisiePrix(document.getElementById('mp-prix'),document.getElementById('mp-prix-alerte'));
 
 // Ouvrir un de SES produits (accueil, recherche, favoris, vitrine…) ouvre le même écran que depuis « Mes produits »
 // (ce fichier est chargé après les autres enveloppes de ouvrir() : celle-ci passe en premier)

@@ -65,7 +65,29 @@ function formaterPrixSaisie(v){
 const chiffres=String(v||'').replace(/\D/g,'').replace(/^0+(?=\d)/,'').slice(0,9);
 return chiffres.replace(/\B(?=(\d{3})+(?!\d))/g,'.');
 }
-champPrix.addEventListener('input',()=>{champPrix.value=formaterPrixSaisie(champPrix.value);});
+// Seuls les prix entiers sont acceptés : on avertit quand quelqu'un tape une virgule ou une décimale (« 12,5 », « 12.50 »).
+// Le point étant aussi le séparateur de milliers (25.000), il n'est signalé que s'il est suivi de 1 ou 2 chiffres.
+const MSG_PRIX_DECIMALE='Les prix à virgule ne sont pas acceptés : entrez un nombre entier de FCFA (les points se placent tout seuls).';
+function lierSaisiePrix(champ,alerte){
+let separateur='',apres=0,minuteur=null;
+function montrer(oui){alerte.textContent=oui?MSG_PRIX_DECIMALE:'';alerte.hidden=!oui;}
+function oublier(){separateur='';apres=0;clearTimeout(minuteur);montrer(false);}
+champ.addEventListener('input',e=>{
+const brut=champ.value,t=e.data;
+champ.value=formaterPrixSaisie(brut);
+clearTimeout(minuteur);
+if(!champ.value||!t){
+if(e.inputType==='insertFromPaste'&&(/,\d/.test(brut)||/\.\d{1,2}$/.test(brut))){montrer(true);separateur='';return;}
+oublier();return;
+}
+if(t===','||t==='.'){separateur=t;apres=0;}
+else if(separateur&&/^\d+$/.test(t)){apres+=t.length;}
+if(separateur===','){montrer(true);}
+else if(separateur==='.'&&apres>=1&&apres<=2){minuteur=setTimeout(()=>montrer(true),700);}
+else{if(apres>=3)separateur='';montrer(false);}
+});
+}
+lierSaisiePrix(champPrix,document.getElementById('prix-alerte'));
 
 // ---------- Affichage ----------
 function fondPhoto(ph){
