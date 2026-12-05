@@ -1,10 +1,10 @@
-// Données : médias des messages (photos pour l'instant).
+// Données : médias des messages (photos et vocaux).
 //  - Donnees.medias : échanges avec le stockage PRIVÉ « messages-medias » de Supabase
 //    (chemin = <vendeur>/<acheteur>/<fichier>.jpg ; seuls ces deux comptes y ont accès).
 //  - lireMediaLocal / ecrireMediaLocal / supprimerMediasLocaux / effacerMediasLocaux : la copie gardée sur CE téléphone,
 //    dans une base séparée « niohub_medias » (la base des messages n'est pas touchée).
 Donnees.medias={
-envoyer(s,chemin,blob){return fetch(SUPABASE_URL+'/storage/v1/object/messages-medias/'+chemin,{method:'POST',headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+s.access_token,'Content-Type':'image/jpeg'},body:blob});},
+envoyer(s,chemin,blob){return fetch(SUPABASE_URL+'/storage/v1/object/messages-medias/'+chemin,{method:'POST',headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+s.access_token,'Content-Type':String(blob.type||'image/jpeg').split(';')[0]},body:blob});},   // le type sans les précisions (audio/webm;codecs=opus devient audio/webm)
 telecharger(s,chemin){return fetch(SUPABASE_URL+'/storage/v1/object/authenticated/messages-medias/'+chemin,{headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+s.access_token}});},
 supprimer(s,chemins){return fetch(SUPABASE_URL+'/storage/v1/object/messages-medias',{method:'DELETE',headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+s.access_token,'Content-Type':'application/json'},body:JSON.stringify({prefixes:chemins})});}
 };

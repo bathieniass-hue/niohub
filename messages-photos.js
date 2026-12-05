@@ -171,11 +171,11 @@ appliquerUrlsPhotos();
 }
 window.addEventListener('online',()=>{echecsPhotos.clear();if(document.getElementById('chat-fil')) chargerPhotosFil();});
 
-// Photos reçues : on les garde sur le téléphone dès l'arrivée du message, discussion ouverte ou non (Local-First)
+// Photos et vocaux reçus : on les garde sur le téléphone dès l'arrivée du message, discussion ouverte ou non (Local-First)
 async function precharcherPhotosRecues(s,lignes){
 try{
 const limite=Date.now()-14*24*3600*1000;
-const liste=(lignes||[]).filter(m=>m&&m.media_type==='photo'&&m.media_chemin&&!m.supprime&&m.expediteur_id!==s.user_id&&new Date(m.created_at).getTime()>limite).slice(0,20);
+const liste=(lignes||[]).filter(m=>m&&(m.media_type==='photo'||m.media_type==='vocal')&&m.media_chemin&&!m.supprime&&m.expediteur_id!==s.user_id&&new Date(m.created_at).getTime()>limite).slice(0,20);
 for(const m of liste){await obtenirPhoto(s,m.media_chemin);}
 if(document.getElementById('chat-fil')) appliquerUrlsPhotos();
 }catch(e){}

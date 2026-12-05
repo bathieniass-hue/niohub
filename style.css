@@ -971,3 +971,33 @@ body.sombre .chat-photo{color:#9DB5A5}
 /* Avertissement sous le champ Prix (décimales non acceptées) */
 .prix-alerte{color:#B4291A;font-size:13px;margin-top:6px}
 body.sombre .prix-alerte{color:#FF8A7E}
+
+/* Messages vocaux (étape 6b) */
+.chat-micro{width:44px;height:52px;border:0;background:none;display:flex;align-items:center;justify-content:center;flex-shrink:0;padding:0;color:#6B6254}
+.chat-micro svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.chat-micro:disabled{opacity:.6}
+.chat-micro.occupe{animation:pulsePhoto 1s ease-in-out infinite}
+body.sombre .chat-micro{color:#9DB5A5}
+#chat.avec-texte .chat-micro,#chat.bloque .chat-micro{display:none}
+.chat-vocal{display:none;flex:1;min-width:0;align-items:center;gap:10px;height:52px;padding:0 4px 0 2px}
+#chat.enregistre .chat-vocal{display:flex}
+#chat.enregistre .chat-champ,#chat.enregistre .chat-photo,#chat.enregistre .chat-micro,#chat.enregistre .chat-envoyer{display:none}
+.vocal-point{width:12px;height:12px;border-radius:50%;background:#D93025;flex-shrink:0;animation:pulsePhoto 1s ease-in-out infinite}
+.vocal-temps{font-size:16px;font-weight:700;color:#1E1A14;min-width:38px}
+.vocal-texte{flex:1;min-width:0;font-size:14px;color:#6B6254;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vocal-annuler{width:44px;height:44px;border:0;border-radius:22px;background:none;font-size:20px;font-family:inherit;color:#B3261E;flex-shrink:0}
+.vocal-envoyer{width:48px;height:48px;border:0;border-radius:24px;background:#0E6B47;display:flex;align-items:center;justify-content:center;flex-shrink:0;padding:0}
+.vocal-envoyer svg{width:22px;height:22px;fill:#fff}
+body.sombre .vocal-temps{color:#EAF3EC}
+body.sombre .vocal-texte{color:#9DB5A5}
+body.sombre .vocal-annuler{color:#F2766E}
+#chat .bulle .bulle-vocal{display:flex;align-items:center;gap:10px;width:230px;max-width:100%;margin:-2px 0 2px}
+#chat .bulle .vocal-lecture{width:40px;height:40px;border:0;border-radius:50%;background:rgba(0,0,0,.16);color:inherit;display:flex;align-items:center;justify-content:center;flex-shrink:0;padding:0}
+#chat .bulle .vocal-lecture svg{width:22px;height:22px;fill:currentColor}
+#chat .bulle .vocal-pause{display:none}
+#chat .bulle .bulle-vocal.joue .vocal-pause{display:inline}
+#chat .bulle .bulle-vocal.joue .vocal-play{display:none}
+#chat .bulle .vocal-barre{flex:1;min-width:0;height:4px;border-radius:2px;background:rgba(0,0,0,.2);overflow:hidden}
+#chat .bulle .vocal-progres{display:block;height:100%;width:0;background:currentColor}
+#chat .bulle .vocal-duree{font-size:12px;min-width:34px;text-align:right;opacity:.75;font-variant-numeric:tabular-nums}
+#chat .bulle .bulle-vocal.indispo{opacity:.6}

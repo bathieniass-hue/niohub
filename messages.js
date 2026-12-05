@@ -53,6 +53,8 @@ if(!champ) return;
 const proche=window.innerHeight+window.scrollY>=document.body.scrollHeight-140;
 champ.style.height='auto';
 champ.style.height=Math.min(champ.scrollHeight+2,HAUTEUR_MAX_SAISIE)+'px';
+const page=document.getElementById('chat');
+if(page) page.classList.toggle('avec-texte',champ.value.trim()!=='');   // du texte est écrit : le micro laisse la place au bouton d'envoi
 const zone=champ.closest('.chat-saisie');
 if(zone) document.documentElement.style.setProperty('--saisie-h',zone.offsetHeight+'px');
 if(proche) window.scrollTo(0,document.body.scrollHeight);
@@ -594,7 +596,7 @@ const miens=m.expediteur_id===chatMoi;
 const premier=auteurPrec!==miens;   // 1er message d'une série du même auteur : il porte la queue de bulle
 auteurPrec=miens;
 const cle=m._attente?String(m.id).replace('attente-',''):String(m.id);
-const media=(m.media_type==='photo'&&m.media_chemin&&!m.supprime&&typeof urlPhotoPrete==='function')?{chemin:m.media_chemin,src:urlPhotoPrete(m.media_chemin),indispo:photoIndisponible(m.media_chemin)}:null;   // photo (messages-photos.js)
+const media=((m.media_type==='photo'||m.media_type==='vocal')&&m.media_chemin&&!m.supprime&&typeof urlPhotoPrete==='function')?{type:m.media_type,chemin:m.media_chemin,src:urlPhotoPrete(m.media_chemin),indispo:photoIndisponible(m.media_chemin),duree:Number(m.media_duree)||0}:null;   // photo ou vocal (messages-photos.js, messages-vocaux.js)
 if(m.supprime&&m.media_chemin&&typeof oublierPhotosLocales==='function') oublierPhotosLocales([m.media_chemin]);   // message supprimé : sa photo quitte ce téléphone
 if(m.supprime){
 lignes.push({type:'supprime',miens:miens,premier:premier,heure:heureMsg(m.created_at)});
@@ -608,6 +610,7 @@ zone.innerHTML=vueChatVide(moiAcheteur?'Écrivez votre premier message au vendeu
 }else{
 zone.innerHTML=vueFilChat(lignes);
 if(typeof chargerPhotosFil==='function') chargerPhotosFil();   // charge les photos qui manquent (messages-photos.js)
+if(typeof chargerVocauxFil==='function') chargerVocauxFil();   // charge les vocaux qui manquent (messages-vocaux.js)
 }
 accorderSelectionChat();
 if(descendre||proche) window.scrollTo(0,document.body.scrollHeight);
@@ -707,6 +710,8 @@ apresAccueil(viderFile,3000);
 
 function fermerChat(){
 annulerSelection();
+if(typeof annulerVocalChat==='function') annulerVocalChat();    // enregistrement en cours : abandonné (messages-vocaux.js)
+if(typeof arreterVocalChat==='function') arreterVocalChat();    // vocal en lecture : arrêté
 reponseChat=null;
 fermerMenuChat();
 fermerFeuilleChat();

@@ -137,8 +137,19 @@ La purge des messages elle-même reste manuelle : purger_messages(p_max, true).
      Nouveaux fichiers chargés : donnees-medias.js et messages-photos.js
      (déclarés dans index.html, sw.js, diagnostic.js).
      Message photo = texte « 📷 Photo » (aperçus et notifications).
-     À FAIRE : 6b vocaux (MediaRecorder, compatibilité iPhone à vérifier) ;
-     6c suppression automatique des médias du serveur après 7 jours (à vérifier :
+     6b-1 FAIT (SQL appliqué par Claude) : bucket messages-medias ouvert à
+     audio/webm, audio/mp4, audio/ogg, audio/mpeg, limite 1 Mo.
+     6b-2 FAIT, version r6t3w8n2d5, à tester : micro dans le chat (visible quand le
+     champ est vide), enregistrement 2 minutes max avec chrono, annuler / envoyer,
+     envoi avec connexion seulement, bulle de lecture (lecture/pause, progression,
+     durée), copie locale (même base niohub_medias que les photos, donc même règle de
+     masquage du compte) et suppression comme les photos. Message vocal = texte
+     « 🎤 Message vocal », media_type 'vocal', media_duree en secondes.
+     Nouveau fichier chargé : messages-vocaux.js (déclaré dans index.html, sw.js,
+     diagnostic.js). Réutilise obtenirPhoto / urlPhotoPrete de messages-photos.js.
+     Point à surveiller : un vocal enregistré sur Android (webm) peut ne pas se
+     lire sur un vieil iPhone (mp4 chez eux) : tester entre les deux.
+     À FAIRE : 6c suppression automatique des médias du serveur après 7 jours (à vérifier :
      supprimer un fichier du stockage par SQL peut laisser le fichier ; passer
      par l'API ou une Edge Function) ; nettoyer les fichiers orphelins.
   d) Étape 7 : sauvegarde Google facultative.
@@ -156,9 +167,9 @@ version. Je suis débutant, je travaille depuis mon téléphone : explique
 simplement, en français, avec les risques et les tests. Ne code qu'après
 m'avoir détaillé ce qui change et comment le tester, une modification à la
 fois. Où on en est : chantier Local-First des messages, étapes 1 à 5 faites ;
-points a et b livrés ; étape 6a-2 (photos) testée et validée. Avant 6b, petits réglages (données du compte, puis affichage des listes achats/commandes : sélection par appui long, version r4w7j2e8x5 ; puis sélection et suppression de discussions dans Messages, version g6d2s9u4k7 ; puis épingler des discussions, version h3p8v5n2w6, à tester) :
+points a et b livrés ; étape 6a-2 (photos) testée et validée. 6b (vocaux) livrée en version r6t3w8n2d5, à tester (surtout lecture entre Android et iPhone). Avant 6b, il y avait eu de petits réglages (données du compte, puis affichage des listes achats/commandes : sélection par appui long, version r4w7j2e8x5 ; puis sélection et suppression de discussions dans Messages, version g6d2s9u4k7 ; puis épingler des discussions, version h3p8v5n2w6, à tester) :
 A livré (données masquées 30 jours après déconnexion), B (favoris par compte) et C (petits caches) livrés, dernière version c8n3v6y1p9, à tester ; puis
-test d'expiration ; ensuite 6b vocaux, 6c suppression après 7 jours, puis le reste de la liste de reprise.js. Le connecteur Supabase est connecté : tu peux appliquer
+test d'expiration ; ensuite 6c suppression après 7 jours, puis le reste de la liste de reprise.js. Le connecteur Supabase est connecté : tu peux appliquer
 le SQL toi-même, mais montre-le moi et attends mon « Oui ». Termine chaque étape par
 un prompt de reprise à jour. »
 =====================================================================
