@@ -143,7 +143,20 @@ revoke all on public.presence_utilisateurs from anon, authenticated;
 grant select on public.presence_utilisateurs to authenticated;
 drop policy if exists \"admin lit presence\" on public.presence_utilisateurs;
 create policy \"admin lit presence\" on public.presence_utilisateurs for select to authenticated using (public.est_admin());
--- Les fonctions signaler_presence, definir_statut_visible et statut_en_ligne sont décrites dans reprise.js.`;
+alter table public.presence_utilisateurs add column if not exists en_ligne boolean not null default false;
+create table if not exists public.presence_jours (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  jour date not null,
+  secondes_app integer not null default 0,
+  secondes_messages integer not null default 0,
+  primary key (user_id, jour)
+);
+alter table public.presence_jours enable row level security;
+revoke all on public.presence_jours from anon, authenticated;
+grant select on public.presence_jours to authenticated;
+drop policy if exists \"admin lit presence_jours\" on public.presence_jours;
+create policy \"admin lit presence_jours\" on public.presence_jours for select to authenticated using (public.est_admin());
+-- Les fonctions signaler_presence, signaler_hors_ligne, definir_statut_visible et statut_en_ligne sont décrites dans reprise.js.`;
 }
 function ecranConfig(s){
 const sql=sqlConfig(s&&s.email);
@@ -532,6 +545,42 @@ bSauver,
 h('a',{class:'bouton',style:'margin-top:12px',href:'#',onclick:e=>{e.preventDefault();const n=saisie.value.replace(/\D/g,'');if(n.length<9){toast('Enregistrez d\'abord un numéro.',true);return;}window.open('https://wa.me/'+(n.length===9?'221'+n:n),'_blank','noopener');}},'Tester le lien WhatsApp')));
 }
 
+// Temps passé en ligne (table presence_jours : une ligne par jour, heure du Sénégal = UTC ; lisible par l'administrateur seulement)
+function dureeLisible(sec){
+sec=Math.max(0,Math.round(sec||0));
+if(sec<60) return sec+' s';
+if(sec<3600) return Math.round(sec/60)+' min';
+const h2=Math.floor(sec/3600),m2=Math.round((sec%3600)/60);
+return h2+' h '+String(m2).padStart(2,'0');
+}
+function carteTemps(r){
+const carte=h('div',{class:'config verification',style:'margin-bottom:14px'});
+carte.append(h('h2',null,'Temps en ligne'),h('p',null,'Chargement…'));
+(async()=>{
+let jours=null;
+try{
+const debut=new Date(Date.now()-29*86400000).toISOString().slice(0,10);
+const rp=await api('presence_jours?select=*&user_id=eq.'+encodeURIComponent(r.user_id)+'&jour=gte.'+debut+'&order=jour.desc&limit=31');
+if(rp.ok) jours=await rp.json();
+}catch(e){}
+carte.replaceChildren(h('h2',null,'Temps en ligne'));
+if(!jours){carte.append(h('p',null,'Impossible de lire le temps en ligne (table absente ou droits administrateur manquants).'));return;}
+if(!jours.length){carte.append(h('p',null,'Aucun temps enregistré pour l\'instant (il se cumule dès que cet utilisateur utilise l\'appli).'));return;}
+const auj=new Date().toISOString().slice(0,10);
+const il7=new Date(Date.now()-6*86400000).toISOString().slice(0,10);
+const somme=(f)=>jours.filter(f).reduce((a,j)=>({app:a.app+(j.secondes_app||0),msg:a.msg+(j.secondes_messages||0)}),{app:0,msg:0});
+const ligne=(titre,s)=>h('div',{class:'ligne-verif'},h('span',null,titre),h('b',null,dureeLisible(s.app)+' (Messages : '+dureeLisible(s.msg)+')'));
+carte.append(ligne('Aujourd\'hui',somme(j=>j.jour===auj)),ligne('7 derniers jours',somme(j=>j.jour>=il7)),ligne('30 derniers jours',somme(()=>true)));
+carte.append(h('p',null,'Par jour :'));
+jours.slice(0,7).forEach(j=>{
+let nom=j.jour;
+try{nom=new Date(j.jour+'T00:00:00Z').toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'});}catch(e){}
+carte.append(h('div',{class:'ligne-verif'},h('span',null,nom),h('b',null,dureeLisible(j.secondes_app)+' (Messages : '+dureeLisible(j.secondes_messages)+')')));
+});
+})();
+return carte;
+}
+
 // Téléphones d'un utilisateur (table appareils_infos : lisible par l'administrateur seulement)
 function carteAppareils(r){
 const carte=h('div',{class:'config verification',style:'margin-bottom:14px'});
@@ -554,7 +603,7 @@ else if(!pres){carte.append(h('p',null,'Pas encore de présence enregistrée (ap
 else{
 const maintenant=Date.now();
 const recent=iso=>!!iso&&maintenant-new Date(iso).getTime()<75000;
-if(recent(pres.vu_app)){
+if(pres.en_ligne===true&&recent(pres.vu_app)){
 carte.append(h('div',{class:'verdict oui'},'● En ligne maintenant'+(recent(pres.vu_messages)?' · dans Messages':'')));
 }else{
 carte.append(h('p',null,'Dernière activité : '+quand(pres.vu_app)));
@@ -1214,7 +1263,7 @@ corps.replaceChildren();
 const liens=liensFiche(table,r);
 if(liens.length) corps.append(h('div',{class:'liens'},liens.map(([t,fn])=>h('button',{onclick:fn},t))));
 if(table==='boutiques') corps.append(carteVerification(r));
-if(table==='profils'&&r.user_id) corps.append(carteAppareils(r));
+if(table==='profils'&&r.user_id){corps.append(carteAppareils(r));corps.append(carteTemps(r));}
 if(r.created_at) corps.append(h('div',{class:'date-fiche'},(LIBELLE_DATE[table]||'Le')+' '+quand(r.created_at)));
 if(table==='signalements') corps.append(carteSignalement(r));
 const verrou=h('label',{class:'deverrouille'},h('input',{type:'checkbox',onchange:e=>{deverrouille=e.target.checked;majVerrous();}}),'Modifier aussi les identifiants (user_id, produit_id…)');

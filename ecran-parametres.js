@@ -16,6 +16,6 @@ return '<header><button class="retour" data-action="profil">←</button><span st
 +'<button type="button" class="theme-opt'+(d.statutVisible?' on':'')+'" data-action="statutVisible" data-arg="oui">Visible</button>'
 +'<button type="button" class="theme-opt'+(d.statutVisible?'':' on')+'" data-action="statutVisible" data-arg="non">Masqué</button>'
 +'</div>'
-+'<div style="font-size:13px;color:#6B6254;margin-top:10px">Visible : les personnes avec qui vous avez échangé voient « en ligne » quand vous êtes dans Messages. Masqué : vous ne le montrez pas, mais vous ne voyez plus non plus celui des autres. L\'administration de NioHub voit toujours quand l\'application est ouverte.</div>')
++'<div style="font-size:13px;color:#6B6254;margin-top:10px">Visible : les personnes avec qui vous avez échangé voient « en ligne » quand vous êtes dans Messages. Masqué : vous ne le montrez pas, mais vous ne voyez plus non plus celui des autres. L\'administration de NioHub voit toujours quand l\'application est ouverte et combien de temps vous y passez.</div>')
 +d.notifications;
 }

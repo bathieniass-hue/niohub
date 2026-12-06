@@ -3,11 +3,18 @@
 //   « En ligne » = signal reçu depuis moins de 75 secondes. L'administrateur voit la présence dans toute l'appli (voir admin.js).
 // - Entre utilisateurs : « en ligne » dans l'en-tête du chat seulement si l'autre est dans la section Messages, qu'on a déjà échangé des messages,
 //   qu'aucun blocage n'existe et que les deux ont gardé leur statut visible (tout est vérifié par le serveur : statut_en_ligne).
+// - Quand l'appli passe en arrière-plan ou se ferme, un signal « hors ligne » part aussitôt (fonction serveur signaler_hors_ligne) ;
+//   sans lui (batterie vide, réseau coupé), le serveur considère la personne hors ligne après 75 secondes.
+// - Entrer dans Messages ou en sortir envoie un signal tout de suite (enveloppe de montrer()).
+// - Le serveur cumule aussi le temps passé en ligne, par jour (table presence_jours, lisible par l'administrateur seulement).
 // - Le réglage « Statut en ligne » (Paramètres) est gardé sur le serveur, par compte.
 // L'en-tête change seulement par la classe « en-ligne » sur #chat (style.css).
 (function(){
-var DELAI_MS=30000;
+var DELAI_MS=30000;        // signal de vie
+var DELAI_CHAT_MS=15000;   // vérification de l'autre personne (simple lecture) quand une discussion est ouverte
 var minuteur=null;
+var minuteurChat=null;
+var parti=false;          // le signal « hors ligne » est déjà parti (remis à faux dès qu'un signal de vie réussit)
 var enCours=false;
 var relancer=false;
 var impossible=false;     // les fonctions serveur n'existent pas (SQL pas exécuté) : on arrête jusqu'au prochain rechargement
@@ -28,7 +35,7 @@ var s=await sessionValide();
 if(!s||!s.user_id) return;
 var r=await Donnees.presence.signaler(s,dansMessages());
 if(r&&r.status===404) impossible=true;
-else if(r&&r.ok){var v=await r.json();if(typeof v==='boolean') statutVisible=v;}
+else if(r&&r.ok){parti=false;var v=await r.json();if(typeof v==='boolean') statutVisible=v;}
 }catch(e){}
 finally{
 enCours=false;
@@ -36,6 +43,21 @@ if(relancer){relancer=false;setTimeout(signal,0);}
 }
 }
 window.signalerPresence=signal;
+
+// Je quitte : on utilise la session déjà en mémoire (pas d'attente possible à la fermeture). Si elle est périmée, le délai de 75 s fait le travail.
+function envoyerHorsLigne(){
+if(parti||impossible) return;
+try{
+var s=typeof lireSession==='function'?lireSession():null;
+if(!s||!s.access_token||!s.user_id) return;
+if(s.expires_at&&s.expires_at-5<Date.now()/1000) return;
+parti=true;
+var p=Donnees.presence.horsLigne(s);
+if(p&&p.catch) p.catch(function(){});
+retirerEnLigne();
+}catch(e){}
+}
+window.envoyerHorsLignePresence=envoyerHorsLigne;
 
 function retirerEnLigne(){
 var page=document.getElementById('chat');
@@ -95,15 +117,22 @@ if(apres) Promise.resolve(r).then(function(){try{apres();}catch(e){}},function()
 return r;
 };
 }
-envelopper('ouvrirChat',retirerEnLigne,function(){signal();majStatutChat();});   // j'arrive dans Messages : je me signale tout de suite
+envelopper('ouvrirChat',retirerEnLigne,majStatutChat);
 envelopper('fermerChat',retirerEnLigne,null);
-envelopper('voirConversations',null,signal);
+// Entrer dans Messages ou en sortir : signal tout de suite (« dans Messages » ne traîne plus). montrer() change l'écran affiché (app.js).
+var etaitDansMessages=false;
+envelopper('montrer',function(){etaitDansMessages=dansMessages();},function(){if(dansMessages()!==etaitDansMessages) signal();});
 
 function demarrer(){
 if(minuteur) return;
 signal();
-minuteur=setInterval(function(){signal();majStatutChat();},DELAI_MS);
-document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'){signal();majStatutChat();}});
+minuteur=setInterval(signal,DELAI_MS);
+minuteurChat=setInterval(majStatutChat,DELAI_CHAT_MS);   // ne fait rien (aucune requête) hors d'une discussion ouverte
+document.addEventListener('visibilitychange',function(){
+if(document.visibilityState==='hidden') envoyerHorsLigne();
+else{signal();majStatutChat();}
+});
+window.addEventListener('pagehide',envoyerHorsLigne);
 window.addEventListener('online',function(){signal();majStatutChat();});
 }
 apresAccueil(demarrer,4000);

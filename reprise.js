@@ -73,13 +73,22 @@ La purge des messages elle-même reste manuelle : purger_messages(p_max, true).
      App : presence.js (signal de vie toutes les 30 s quand l'appli est visible ; « en ligne » = signal de moins de 75 s) et donnees-presence.js
      (nouveaux, déclarés dans index.html, sw.js ; presence.js aussi dans diagnostic.js). Admin : ligne « En ligne maintenant / Dernière activité ».
      Livraison 1 : FAIT et TESTÉ (version f9r2c6j5v8).
-     Livraison 2 FAIT, version h5t9y3m6c4, à tester : « en ligne » sous le nom dans l'en-tête du chat (div .chat-identite + span #chat-statut dans
+     Livraison 2 FAIT, version h5t9y3m6c4, TESTÉE : « en ligne » sous le nom dans l'en-tête du chat (div .chat-identite + span #chat-statut dans
      ecran-messages.js ; affiché par la classe « en-ligne » sur #chat, style.css fin du fichier) ; presence.js enveloppe ouvrirChat, fermerChat et
      voirConversations (signal immédiat en entrant dans Messages), vérifie l'autre personne (Donnees.presence.estEnLigne) à l'ouverture puis toutes les 30 s ;
      réglage « Statut en ligne : Visible / Masqué » dans Paramètres (ecran-parametres.js, parametres.js, action statutVisible dans ecran-liaisons.js ;
      choisirStatutVisible dans presence.js ; gardé sur le serveur par compte ; section cachée si non connecté). Masqué = on ne se montre pas ET on ne voit
      plus les autres ; l'administration voit toujours (dit dans le texte des Paramètres). Règle serveur testée (transaction annulée) : en ligne = oui ;
      signal de plus de 75 s, masqué, bloqué, inconnu = non. Limite : jusqu'à ~75 s de retard après la sortie de Messages ou la fermeture de l'appli.
+     Livraison 3 FAIT, version k3w8n5d2r7, à tester : signal « hors ligne » (fonction serveur signaler_hors_ligne ; Donnees.presence.horsLigne en fetch keepalive
+     avec la session en mémoire, envoyé sur visibilitychange=hidden et pagehide, une seule fois grâce à « parti ») ; entrée/sortie de Messages = signal immédiat
+     (enveloppe de montrer() dans presence.js) ; vérification de l'autre dans le chat toutes les 15 s (lecture seule), signal de vie toujours toutes les 30 s ;
+     colonne presence_utilisateurs.en_ligne (en ligne = en_ligne ET signal de moins de 75 s) ; vu_messages remis à null hors Messages.
+     Temps passé : table presence_jours (user_id, jour UTC = heure du Sénégal, secondes_app, secondes_messages), alimentée par signaler_presence (écart depuis le signal
+     précédent, 45 s max) et signaler_hors_ligne (30 s max) ; nettoyage pg_cron « nettoyer-presence-jours » chaque nuit à 03:10 (plus de 90 jours supprimés).
+     Admin : carte « Temps en ligne » (carteTemps dans admin.js : aujourd'hui, 7 jours, 30 jours, détail par jour). Texte des Paramètres mis à jour (temps passé).
+     Testé côté serveur (transaction annulée) : 20 s + 10 s = 30 s cumulés, hors ligne immédiat, un utilisateur ne peut pas lire presence_jours.
+     À FAIRE par le développeur : mentionner le temps passé dans conditions.html (à sa décision).
 
   Zone d'écriture du chat (demande du développeur) : FAIT, version w5c8n3d7p4, à tester. Champ vide : le bouton rond de droite
      est le micro (vocal) et « Envoyer » est caché ; dès qu'on écrit, « Envoyer » remplace le micro (classe #chat.avec-texte,
