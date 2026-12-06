@@ -60,6 +60,21 @@ appareil, restriction UPDATE, purge avec corbeille et tâche de nettoyage).
 La purge des messages elle-même reste manuelle : purger_messages(p_max, true).
 
 À faire, une modification à la fois :
+  Marque du téléphone, visible par l'ADMINISTRATEUR seulement : FAIT et TESTÉ (version d4k8s3w7n2). Table appareils_infos (aucun droit pour
+     les utilisateurs, lecture admin via est_admin()), écriture par la fonction enregistrer_appareil_info. App : appareil-info.js
+     (detecterAppareilNioHub, declarerInfoAppareil ; appelée par assurerAppareil dans messages.js ; Donnees.messages.enregistrerAppareilInfo).
+     Android + Chrome = marque et modèle ; iPhone = « iPhone » sans modèle. Attention : Donnees est un « const » (pas dans window) : tester avec typeof Donnees.
+     Admin : carte « Présence et téléphones » sur la fiche d'un profil (carteAppareils dans admin.js).
+
+  Présence « en ligne » (demande du développeur) : l'administrateur voit « en ligne » dès que l'appli est ouverte ; entre utilisateurs, seulement
+     quand l'autre est dans la section Messages.
+     Livraison 1 FAIT, version f9r2c6j5v8, à tester : SQL appliqué (table presence_utilisateurs lisible par l'admin seulement ; fonctions
+     signaler_presence(p_messages), definir_statut_visible(p_visible), statut_en_ligne(p_autre) : conversation existante + pas de blocage + les deux visibles).
+     App : presence.js (signal de vie toutes les 30 s quand l'appli est visible ; « en ligne » = signal de moins de 75 s) et donnees-presence.js
+     (nouveaux, déclarés dans index.html, sw.js ; presence.js aussi dans diagnostic.js). Admin : ligne « En ligne maintenant / Dernière activité ».
+     Livraison 2 À FAIRE : « en ligne » dans l'en-tête du chat (dessinerEnteteChat, appel de Donnees.presence.estEnLigne toutes les 30 s chat ouvert),
+     réglage « Afficher mon statut en ligne » dans Paramètres (definirVisible ; la valeur revient de signaler_presence), signal immédiat à l'entrée dans Messages.
+
   Zone d'écriture du chat (demande du développeur) : FAIT, version w5c8n3d7p4, à tester. Champ vide : le bouton rond de droite
      est le micro (vocal) et « Envoyer » est caché ; dès qu'on écrit, « Envoyer » remplace le micro (classe #chat.avec-texte,
      déjà gérée par ajusterChampChat). Le bouton photo est maintenant DANS le champ d'écriture, à droite (.chat-champ-ligne), et

@@ -129,7 +129,21 @@ begin
     set marque = excluded.marque, modele = excluded.modele, systeme = excluded.systeme, maj_le = now();
 end $$;
 revoke all on function public.enregistrer_appareil_info(text,text,text,text) from public, anon;
-grant execute on function public.enregistrer_appareil_info(text,text,text,text) to authenticated;`;
+grant execute on function public.enregistrer_appareil_info(text,text,text,text) to authenticated;
+
+-- 6) Présence « en ligne » (voir reprise.js pour le détail)
+create table if not exists public.presence_utilisateurs (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  vu_app timestamptz not null default now(),
+  vu_messages timestamptz,
+  visible boolean not null default true
+);
+alter table public.presence_utilisateurs enable row level security;
+revoke all on public.presence_utilisateurs from anon, authenticated;
+grant select on public.presence_utilisateurs to authenticated;
+drop policy if exists \"admin lit presence\" on public.presence_utilisateurs;
+create policy \"admin lit presence\" on public.presence_utilisateurs for select to authenticated using (public.est_admin());
+-- Les fonctions signaler_presence, definir_statut_visible et statut_en_ligne sont décrites dans reprise.js.`;
 }
 function ecranConfig(s){
 const sql=sqlConfig(s&&s.email);
@@ -521,16 +535,34 @@ h('a',{class:'bouton',style:'margin-top:12px',href:'#',onclick:e=>{e.preventDefa
 // Téléphones d'un utilisateur (table appareils_infos : lisible par l'administrateur seulement)
 function carteAppareils(r){
 const carte=h('div',{class:'config verification',style:'margin-bottom:14px'});
-carte.append(h('h2',null,'Téléphones'),h('p',null,'Chargement…'));
+carte.append(h('h2',null,'Présence et téléphones'),h('p',null,'Chargement…'));
 (async()=>{
-let liste=null,erreur=false;
+let liste=null,erreur=false,pres=null,presErreur=false;
+const id=encodeURIComponent(r.user_id);
 try{
-const rp=await api('appareils_infos?select=*&user_id=eq.'+encodeURIComponent(r.user_id)+'&order=maj_le.desc&limit=10');
+const [rp,rq]=await Promise.all([
+api('appareils_infos?select=*&user_id=eq.'+id+'&order=maj_le.desc&limit=10'),
+api('presence_utilisateurs?select=*&user_id=eq.'+id+'&limit=1')
+]);
 if(rp.ok) liste=await rp.json(); else erreur=true;
-}catch(e){erreur=true;}
-carte.replaceChildren(h('h2',null,'Téléphones'));
+if(rq.ok) pres=(await rq.json())[0]||null; else presErreur=true;
+}catch(e){erreur=true;presErreur=true;}
+carte.replaceChildren(h('h2',null,'Présence et téléphones'));
+// Présence : « en ligne » = signal reçu depuis moins de 75 secondes (l'administrateur voit toujours, même si l'utilisateur a masqué son statut aux autres)
+if(presErreur){carte.append(h('p',null,'Présence illisible (table absente ou droits administrateur manquants).'));}
+else if(!pres){carte.append(h('p',null,'Pas encore de présence enregistrée (après la prochaine ouverture de l\'appli par cet utilisateur).'));}
+else{
+const maintenant=Date.now();
+const recent=iso=>!!iso&&maintenant-new Date(iso).getTime()<75000;
+if(recent(pres.vu_app)){
+carte.append(h('div',{class:'verdict oui'},'● En ligne maintenant'+(recent(pres.vu_messages)?' · dans Messages':'')));
+}else{
+carte.append(h('p',null,'Dernière activité : '+quand(pres.vu_app)));
+}
+if(pres.visible===false) carte.append(h('p',null,'Statut masqué aux autres utilisateurs.'));
+}
 if(erreur){carte.append(h('p',null,'Impossible de lire les téléphones (table absente ou droits administrateur manquants).'));return;}
-if(!liste||!liste.length){carte.append(h('p',null,'Aucun téléphone enregistré pour l\'instant (il apparaît après la prochaine ouverture de l\'appli par cet utilisateur).'));return;}
+if(!liste||!liste.length){carte.append(h('p',null,'Aucun téléphone enregistré pour l\'instant.'));return;}
 liste.forEach(a=>{
 const nom=[a.marque,a.modele].filter(Boolean).join(' ')||'Téléphone inconnu';
 carte.append(h('div',{class:'ligne-verif'},h('span',null,nom+(a.systeme?' · '+a.systeme:'')),h('b',null,'vu '+quand(a.maj_le))));
