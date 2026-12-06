@@ -451,6 +451,7 @@ if(Date.now()-derniereDeclarationAppareil<6*3600*1000) return;
 try{
 const r=await Donnees.messages.enregistrerAppareil(s,appareil);
 if(r.ok||r.status===404) derniereDeclarationAppareil=Date.now();   // 404 = table absente : inutile de réessayer toutes les secondes
+if(r.ok&&typeof declarerInfoAppareil==='function') declarerInfoAppareil(s,appareil);   // marque du téléphone, pour l'administrateur (appareil-info.js)
 }catch(e){}
 }
 

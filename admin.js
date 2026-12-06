@@ -103,7 +103,33 @@ end $$;
 -- 4) Vous, comme administrateur (avec l'adresse Google utilisée pour vous connecter)
 insert into public.admins (user_id)
 select id from auth.users where email = ${sqlLitteral(email||'votre.adresse@gmail.com')}
-on conflict do nothing;`;
+on conflict do nothing;
+
+-- 5) Téléphones des utilisateurs (marque et modèle) : lisibles par l'administrateur seulement
+create table if not exists public.appareils_infos (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  appareil_id text not null,
+  marque text, modele text, systeme text,
+  maj_le timestamptz not null default now(),
+  primary key (user_id, appareil_id)
+);
+alter table public.appareils_infos enable row level security;
+revoke all on public.appareils_infos from anon, authenticated;
+grant select on public.appareils_infos to authenticated;
+drop policy if exists "admin lit appareils_infos" on public.appareils_infos;
+create policy "admin lit appareils_infos" on public.appareils_infos for select to authenticated using (public.est_admin());
+create or replace function public.enregistrer_appareil_info(p_appareil text, p_marque text, p_modele text, p_systeme text)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'non connecté'; end if;
+  if p_appareil is null or length(p_appareil) > 100 then raise exception 'appareil invalide'; end if;
+  insert into public.appareils_infos (user_id, appareil_id, marque, modele, systeme, maj_le)
+  values (auth.uid(), p_appareil, left(p_marque,40), left(p_modele,60), left(p_systeme,40), now())
+  on conflict (user_id, appareil_id) do update
+    set marque = excluded.marque, modele = excluded.modele, systeme = excluded.systeme, maj_le = now();
+end $$;
+revoke all on function public.enregistrer_appareil_info(text,text,text,text) from public, anon;
+grant execute on function public.enregistrer_appareil_info(text,text,text,text) to authenticated;`;
 }
 function ecranConfig(s){
 const sql=sqlConfig(s&&s.email);
@@ -490,6 +516,27 @@ h('p',null,'Les vendeurs dont la boutique n\'est pas validée touchent « Valide
 h('div',{class:'champ'},h('label',null,'Numéro WhatsApp de vérification (avec l\'indicatif)'),saisie),
 bSauver,
 h('a',{class:'bouton',style:'margin-top:12px',href:'#',onclick:e=>{e.preventDefault();const n=saisie.value.replace(/\D/g,'');if(n.length<9){toast('Enregistrez d\'abord un numéro.',true);return;}window.open('https://wa.me/'+(n.length===9?'221'+n:n),'_blank','noopener');}},'Tester le lien WhatsApp')));
+}
+
+// Téléphones d'un utilisateur (table appareils_infos : lisible par l'administrateur seulement)
+function carteAppareils(r){
+const carte=h('div',{class:'config verification',style:'margin-bottom:14px'});
+carte.append(h('h2',null,'Téléphones'),h('p',null,'Chargement…'));
+(async()=>{
+let liste=null,erreur=false;
+try{
+const rp=await api('appareils_infos?select=*&user_id=eq.'+encodeURIComponent(r.user_id)+'&order=maj_le.desc&limit=10');
+if(rp.ok) liste=await rp.json(); else erreur=true;
+}catch(e){erreur=true;}
+carte.replaceChildren(h('h2',null,'Téléphones'));
+if(erreur){carte.append(h('p',null,'Impossible de lire les téléphones (table absente ou droits administrateur manquants).'));return;}
+if(!liste||!liste.length){carte.append(h('p',null,'Aucun téléphone enregistré pour l\'instant (il apparaît après la prochaine ouverture de l\'appli par cet utilisateur).'));return;}
+liste.forEach(a=>{
+const nom=[a.marque,a.modele].filter(Boolean).join(' ')||'Téléphone inconnu';
+carte.append(h('div',{class:'ligne-verif'},h('span',null,nom+(a.systeme?' · '+a.systeme:'')),h('b',null,'vu '+quand(a.maj_le))));
+});
+})();
+return carte;
 }
 
 // Carte de vérification d'une boutique : numéros comparés côté boutique et côté profil, puis validation
@@ -1135,6 +1182,7 @@ corps.replaceChildren();
 const liens=liensFiche(table,r);
 if(liens.length) corps.append(h('div',{class:'liens'},liens.map(([t,fn])=>h('button',{onclick:fn},t))));
 if(table==='boutiques') corps.append(carteVerification(r));
+if(table==='profils'&&r.user_id) corps.append(carteAppareils(r));
 if(r.created_at) corps.append(h('div',{class:'date-fiche'},(LIBELLE_DATE[table]||'Le')+' '+quand(r.created_at)));
 if(table==='signalements') corps.append(carteSignalement(r));
 const verrou=h('label',{class:'deverrouille'},h('input',{type:'checkbox',onchange:e=>{deverrouille=e.target.checked;majVerrous();}}),'Modifier aussi les identifiants (user_id, produit_id…)');
