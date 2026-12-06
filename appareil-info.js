@@ -57,7 +57,7 @@ window.detecterAppareilNioHub=detecterAppareilNioHub;
 // Appelée par assurerAppareil (messages.js). Silencieuse : si l'envoi échoue, rien ne change pour l'utilisateur.
 window.declarerInfoAppareil=async function(s,appareil){
 if(enCours||!s||!s.user_id||!appareil) return;
-if(!window.Donnees||!Donnees.messages||!Donnees.messages.enregistrerAppareilInfo) return;
+if(typeof Donnees==='undefined'||!Donnees.messages||!Donnees.messages.enregistrerAppareilInfo) return;   // Donnees est un « const » : absent de window, d'où typeof
 enCours=true;
 try{
 var info=await detecterAppareilNioHub();
