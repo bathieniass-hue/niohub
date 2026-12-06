@@ -97,6 +97,11 @@ La purge des messages elle-même reste manuelle : purger_messages(p_max, true).
      temps en attente aux totaux (carteTemps). Testé côté serveur (transaction annulée) : 60 s en attente, 340 s transférées au-delà de 300 s, sortie = 375 s, hors ligne.
      Contrôle gratuit conseillé : Supabase > Usage (Egress, Realtime Messages) pour voir la marge (quotas gratuits : 5 Go de sorties, 2 millions de messages Realtime).
      Idée possible plus tard : Realtime Presence (zéro écriture), non testable sans deux téléphones ; bouton « Actualiser » et liste « en ligne maintenant » dans l'admin.
+     Livraison 5 FAIT (admin.js seulement, pas de nouvelle version : admin n'est pas dans le cache de l'appli), à tester : bouton « Actualiser » sur la fiche d'un profil
+     (zonePresence : relit seulement Présence, Téléphones et Temps en ligne, affiche « Mis à jour à hh:mm:ss », ne touche pas aux champs en cours de modification) ;
+     filtre « En ligne maintenant » dans l'onglet Profils (filtrerEnLigne : lit presence_utilisateurs, en_ligne ET signal de moins de 150 s, 100 personnes au plus,
+     puis ouvre la liste avec user_id=in.(...) ; bouton Actualiser dans la barre du filtre, sans ajouter d'étape au bouton Retour). Aucun SQL, aucun réglage nouveau.
+     Demande du développeur : l'application admin demande beaucoup de réglages, garder les nouveautés simples (brancher sur l'existant, ni écran ni réglage en plus).
      À FAIRE par le développeur : mentionner le temps passé dans conditions.html (à sa décision).
 
   Zone d'écriture du chat (demande du développeur) : FAIT, version w5c8n3d7p4, à tester. Champ vide : le bouton rond de droite

@@ -547,6 +547,35 @@ bSauver,
 h('a',{class:'bouton',style:'margin-top:12px',href:'#',onclick:e=>{e.preventDefault();const n=saisie.value.replace(/\D/g,'');if(n.length<9){toast('Enregistrez d\'abord un numéro.',true);return;}window.open('https://wa.me/'+(n.length===9?'221'+n:n),'_blank','noopener');}},'Tester le lien WhatsApp')));
 }
 
+// Zone « Présence » d'une fiche profil : les deux cartes + bouton Actualiser (relit seulement la présence, les champs de la fiche ne bougent pas)
+function zonePresence(r){
+const zone=h('div');
+const remplir=()=>{
+const heure=new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+zone.replaceChildren(
+h('div',{class:'liens'},h('button',{type:'button',onclick:remplir},'Actualiser'),h('span',{class:'date-fiche',style:'align-self:center;margin:0'},'Mis à jour à '+heure)),
+carteAppareils(r),
+carteTemps(r)
+);
+};
+remplir();
+return zone;
+}
+
+// Filtre « En ligne maintenant » de la liste des profils : même règle que la fiche (en_ligne et signal de moins de 150 secondes).
+// remplacer = true quand on actualise la liste déjà filtrée (pas de nouvelle étape dans le bouton Retour).
+async function filtrerEnLigne(remplacer){
+try{
+const depuis=new Date(Date.now()-150000).toISOString();
+const rp=await api('presence_utilisateurs?select=user_id&en_ligne=eq.true&vu_app=gte.'+encodeURIComponent(depuis)+'&limit=100');
+if(!rp.ok) throw new Error(rp.status);
+const ids=(await rp.json()).map(x=>x.user_id).filter(Boolean);
+// Personne : on affiche quand même la liste (vide) avec un identifiant qui n'existe pas
+const filtre=ids.length?'user_id=in.('+ids.join(',')+')':'user_id=eq.00000000-0000-0000-0000-000000000000';
+ouvrirOnglet('profils',filtre,'En ligne maintenant ('+ids.length+(ids.length>=100?'+':'')+')',!!remplacer);
+}catch(e){toast('Impossible de lire qui est en ligne (SQL de présence absent ou droits administrateur manquants).',true);}
+}
+
 // Temps passé en ligne (table presence_jours : une ligne par jour, heure du Sénégal = UTC ; lisible par l'administrateur seulement)
 function dureeLisible(sec){
 sec=Math.max(0,Math.round(sec||0));
@@ -908,8 +937,9 @@ c.replaceChildren(
 h('div',{class:'barre'},h('input',{type:'search',placeholder:'Rechercher dans '+TABLES[t].titre.toLowerCase()+'…',value:etat.recherche,oninput:e=>{etat.recherche=e.target.value;majLignes();}})),
 (t==='boutiques'&&etat.lignes.length&&etat.lignes[0].statut===undefined)?panneauStatut():null,
 (t==='boutiques'&&etat.lignes.length&&etat.lignes[0].statut!==undefined&&!etat.filtre)?h('div',{class:'liens'},h('button',{onclick:()=>ouvrirOnglet('boutiques','statut=eq.en_attente','Boutiques à valider')},'À valider'),h('button',{onclick:()=>ouvrirOnglet('boutiques','statut=eq.suspendue','Boutiques suspendues')},'Suspendues')):null,
+(t==='profils'&&!etat.filtre)?h('div',{class:'liens'},h('button',{onclick:()=>filtrerEnLigne(false)},'En ligne maintenant')):null,
 (t==='signalements'&&!etat.filtre)?h('div',{class:'liens'},h('button',{onclick:()=>ouvrirOnglet('signalements','traite=eq.false','Signalements à traiter')},'À traiter'),h('button',{onclick:()=>ouvrirOnglet('signalements','traite=eq.true','Signalements traités')},'Traités')):null,
-etat.filtre?h('div',{class:'filtre-actif'},h('span',null,etat.libelleFiltre||'Liste filtrée'),h('button',{onclick:()=>ouvrirOnglet(t)},'Tout afficher')):null,
+etat.filtre?h('div',{class:'filtre-actif'},h('span',null,etat.libelleFiltre||'Liste filtrée'),h('span',null,(t==='profils'&&(etat.libelleFiltre||'').indexOf('En ligne maintenant')===0)?h('button',{style:'margin-right:14px',onclick:()=>filtrerEnLigne(true)},'Actualiser'):null,h('button',{onclick:()=>ouvrirOnglet(t)},'Tout afficher'))):null,
 h('div',{id:'lignes'}),
 h('div',{id:'pied'})
 );
@@ -1271,7 +1301,7 @@ corps.replaceChildren();
 const liens=liensFiche(table,r);
 if(liens.length) corps.append(h('div',{class:'liens'},liens.map(([t,fn])=>h('button',{onclick:fn},t))));
 if(table==='boutiques') corps.append(carteVerification(r));
-if(table==='profils'&&r.user_id){corps.append(carteAppareils(r));corps.append(carteTemps(r));}
+if(table==='profils'&&r.user_id) corps.append(zonePresence(r));
 if(r.created_at) corps.append(h('div',{class:'date-fiche'},(LIBELLE_DATE[table]||'Le')+' '+quand(r.created_at)));
 if(table==='signalements') corps.append(carteSignalement(r));
 const verrou=h('label',{class:'deverrouille'},h('input',{type:'checkbox',onchange:e=>{deverrouille=e.target.checked;majVerrous();}}),'Modifier aussi les identifiants (user_id, produit_id…)');
