@@ -1029,3 +1029,12 @@ body #chat .chat-champ .chat-champ-ligne textarea{flex:1 1 auto;min-width:0;widt
 #chat .chat-micro{width:52px;height:52px;border-radius:26px;background:#25D366;color:#0B1A10}
 #chat .chat-micro svg{width:26px;height:26px;stroke-width:2}
 body.sombre #chat .chat-micro{color:#0B1A10}
+
+/* Statut « en ligne » sous le nom, dans l'en-tête du chat (classe en-ligne mise sur #chat par presence.js) */
+.chat-identite{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center}
+body #chat .chat-identite .titre-ecran{flex:none}
+.chat-statut{display:none;font-size:12px;line-height:1.2;font-weight:600;color:#1E9E5A;white-space:nowrap}
+.chat-statut::before{content:"";display:inline-block;width:8px;height:8px;border-radius:4px;background:#25D366;margin-right:5px}
+#chat.en-ligne .chat-statut{display:block}
+#chat.selection .chat-statut{display:none}
+body.sombre .chat-statut{color:#5BD98A}

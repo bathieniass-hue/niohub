@@ -72,8 +72,14 @@ La purge des messages elle-même reste manuelle : purger_messages(p_max, true).
      signaler_presence(p_messages), definir_statut_visible(p_visible), statut_en_ligne(p_autre) : conversation existante + pas de blocage + les deux visibles).
      App : presence.js (signal de vie toutes les 30 s quand l'appli est visible ; « en ligne » = signal de moins de 75 s) et donnees-presence.js
      (nouveaux, déclarés dans index.html, sw.js ; presence.js aussi dans diagnostic.js). Admin : ligne « En ligne maintenant / Dernière activité ».
-     Livraison 2 À FAIRE : « en ligne » dans l'en-tête du chat (dessinerEnteteChat, appel de Donnees.presence.estEnLigne toutes les 30 s chat ouvert),
-     réglage « Afficher mon statut en ligne » dans Paramètres (definirVisible ; la valeur revient de signaler_presence), signal immédiat à l'entrée dans Messages.
+     Livraison 1 : FAIT et TESTÉ (version f9r2c6j5v8).
+     Livraison 2 FAIT, version h5t9y3m6c4, à tester : « en ligne » sous le nom dans l'en-tête du chat (div .chat-identite + span #chat-statut dans
+     ecran-messages.js ; affiché par la classe « en-ligne » sur #chat, style.css fin du fichier) ; presence.js enveloppe ouvrirChat, fermerChat et
+     voirConversations (signal immédiat en entrant dans Messages), vérifie l'autre personne (Donnees.presence.estEnLigne) à l'ouverture puis toutes les 30 s ;
+     réglage « Statut en ligne : Visible / Masqué » dans Paramètres (ecran-parametres.js, parametres.js, action statutVisible dans ecran-liaisons.js ;
+     choisirStatutVisible dans presence.js ; gardé sur le serveur par compte ; section cachée si non connecté). Masqué = on ne se montre pas ET on ne voit
+     plus les autres ; l'administration voit toujours (dit dans le texte des Paramètres). Règle serveur testée (transaction annulée) : en ligne = oui ;
+     signal de plus de 75 s, masqué, bloqué, inconnu = non. Limite : jusqu'à ~75 s de retard après la sortie de Messages ou la fermeture de l'appli.
 
   Zone d'écriture du chat (demande du développeur) : FAIT, version w5c8n3d7p4, à tester. Champ vide : le bouton rond de droite
      est le micro (vocal) et « Envoyer » est caché ; dès qu'on écrit, « Envoyer » remplace le micro (classe #chat.avec-texte,

@@ -29,6 +29,7 @@ creerPage('parametres');
 function dessinerParametres(){
 document.getElementById('parametres').innerHTML=vueParametres({
 theme:themeActuel(),
+statutVisible:(typeof lireSession==='function'&&lireSession()&&lireSession().access_token&&typeof statutVisibleActuel==='function')?statutVisibleActuel():null,
 notifications:typeof blocNotificationsReglage==='function'?blocNotificationsReglage():''
 });
 }
