@@ -1019,3 +1019,13 @@ body.sombre .vocal-annuler{color:#F2766E}
 #chat .bulle .vocal-progres{display:block;height:100%;width:0;background:currentColor}
 #chat .bulle .vocal-duree{font-size:12px;min-width:34px;text-align:right;opacity:.75;font-variant-numeric:tabular-nums}
 #chat .bulle .bulle-vocal.indispo{opacity:.6}
+
+/* Zone d'écriture du chat : le micro prend la place de « Envoyer » quand le champ est vide, la photo est dans le champ */
+#chat .chat-champ-ligne{display:flex;align-items:flex-end}
+body #chat .chat-champ .chat-champ-ligne textarea{flex:1 1 auto;min-width:0;width:auto}
+#chat .chat-champ .chat-photo{width:46px;height:52px;flex-shrink:0}
+#chat.avec-texte .chat-photo{display:none}
+#chat:not(.avec-texte) .chat-envoyer{display:none}
+#chat .chat-micro{width:52px;height:52px;border-radius:26px;background:#25D366;color:#0B1A10}
+#chat .chat-micro svg{width:26px;height:26px;stroke-width:2}
+body.sombre #chat .chat-micro{color:#0B1A10}

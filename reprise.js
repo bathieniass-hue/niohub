@@ -60,6 +60,12 @@ appareil, restriction UPDATE, purge avec corbeille et tâche de nettoyage).
 La purge des messages elle-même reste manuelle : purger_messages(p_max, true).
 
 À faire, une modification à la fois :
+  Zone d'écriture du chat (demande du développeur) : FAIT, version w5c8n3d7p4, à tester. Champ vide : le bouton rond de droite
+     est le micro (vocal) et « Envoyer » est caché ; dès qu'on écrit, « Envoyer » remplace le micro (classe #chat.avec-texte,
+     déjà gérée par ajusterChampChat). Le bouton photo est maintenant DANS le champ d'écriture, à droite (.chat-champ-ligne), et
+     disparaît dès qu'on écrit. Changements : ecran-messages.js (balisage) et style.css (fin du fichier). Pas testé visuellement
+     par Claude (pas de navigateur) : à regarder sur téléphone, clair et sombre, avec une réponse citée et un texte sur plusieurs lignes.
+
   Épingler des messages dans une discussion (demande du développeur) : FAIT, version k2n7w4v9c3 (construite sur la version r6t3w8n2d5
      avec les vocaux), à tester. Nouveau fichier messages-epingles.js (déclaré dans index.html, sw.js et diagnostic.js). Appui long sur
      un message (sélection du chat), puis bouton épingle à côté de la poubelle (« désépingler » si tous les messages choisis le sont déjà).
@@ -183,7 +189,7 @@ La purge des messages elle-même reste manuelle : purger_messages(p_max, true).
      (essai:false) ; (2) vérifier après le 12 décembre que les fichiers du 5 décembre ont disparu du stockage.
   d) Étape 7 : sauvegarde Google facultative.
   e) Planifier la purge automatique des messages (après observation).
-  f) Notifications push qui ne fonctionnent plus : à traiter séparément.
+  f) Notifications push : FONCTIONNENT de nouveau (confirmé par le développeur le 6 décembre) ; plus rien à faire.
   g) Contrôle de la tâche de nettoyage de la corbeille le 16 décembre.
 
 ---------------------------------------------------------------------
@@ -198,7 +204,7 @@ m'avoir détaillé ce qui change et comment le tester, une modification à la
 fois. Où on en est : chantier Local-First des messages, étapes 1 à 5 faites ;
 points a et b livrés ; étape 6a-2 (photos) testée et validée. 6b (vocaux) livrée en version r6t3w8n2d5, à tester (surtout lecture entre Android et iPhone). Avant 6b, il y avait eu de petits réglages (données du compte, puis affichage des listes achats/commandes : sélection par appui long, version r4w7j2e8x5 ; puis sélection et suppression de discussions dans Messages, version g6d2s9u4k7 ; puis épingler des discussions, version h3p8v5n2w6 ; puis épingler des messages, version k2n7w4v9c3) :
 A livré (données masquées 30 jours après déconnexion), B (favoris par compte) et C (petits caches) livrés, dernière version c8n3v6y1p9, à tester ; puis
-test d'expiration ; 6c (suppression des médias du serveur : 7 jours après « bien enregistré » par le destinataire, 30 jours au plus) est faite côté serveur et côté app (version q8f4z2b6t1, à tester) ; il reste son test réel de suppression, puis le reste de la liste de reprise.js. Le connecteur Supabase est connecté : tu peux appliquer
+test d'expiration ; zone d'écriture du chat (micro / envoyer, photo dans le champ), version w5c8n3d7p4, à tester ; 6c (suppression des médias du serveur : 7 jours après « bien enregistré » par le destinataire, 30 jours au plus) est faite côté serveur et côté app (version q8f4z2b6t1, à tester) ; il reste son test réel de suppression, puis le reste de la liste de reprise.js. Le connecteur Supabase est connecté : tu peux appliquer
 le SQL toi-même, mais montre-le moi et attends mon « Oui ». Termine chaque étape par
 un prompt de reprise à jour. »
 =====================================================================
