@@ -140,7 +140,8 @@ return '';
 }
 blob=await r.blob();
 if(!blob||!blob.size){echecsPhotos.set(chemin,Date.now());return '';}
-await ecrireMediaLocal(s.user_id,chemin,blob);
+const gardee=await ecrireMediaLocal(s.user_id,chemin,blob);
+if(gardee) noterMediaEnregistre(s.user_id,chemin);   // copie bien écrite sur ce téléphone : on le signalera au serveur
 }
 const url=URL.createObjectURL(blob);
 urlsPhotos.set(chemin,url);
@@ -155,6 +156,48 @@ chargementsPhotos.delete(chemin);
 chargementsPhotos.set(chemin,p);
 return p;
 }
+
+// ---------- signal « média bien enregistré sur ce téléphone » ----------
+// Le serveur garde un média jusqu'à ce que le destinataire dise qu'il l'a bien enregistré (alors suppression après 7 jours),
+// ou 30 jours au plus. Les chemins à signaler attendent dans localStorage (par compte) : sans connexion, on réessaie plus tard.
+// Les médias que j'ai envoyés moi-même sont ignorés par le serveur (seul le destinataire peut signaler).
+const CLE_SIGNAUX_MEDIAS='niohub_media_signaux_v1_';   // + numéro du compte
+let signauxMediasEnCours=false;
+let minuteurSignauxMedias=null;
+function lireSignauxMedias(uid){
+try{const l=JSON.parse(localStorage.getItem(CLE_SIGNAUX_MEDIAS+uid)||'[]');return Array.isArray(l)?l:[];}catch(e){return [];}
+}
+function ecrireSignauxMedias(uid,liste){
+try{
+if(liste.length) localStorage.setItem(CLE_SIGNAUX_MEDIAS+uid,JSON.stringify(liste));
+else localStorage.removeItem(CLE_SIGNAUX_MEDIAS+uid);
+}catch(e){}
+}
+function noterMediaEnregistre(uid,chemin){
+if(!uid||!chemin) return;
+const l=lireSignauxMedias(uid);
+if(!l.includes(chemin)){l.push(chemin);ecrireSignauxMedias(uid,l.slice(-300));}
+clearTimeout(minuteurSignauxMedias);
+minuteurSignauxMedias=setTimeout(envoyerSignauxMedias,1500);   // on regroupe les médias qui arrivent ensemble
+}
+async function envoyerSignauxMedias(){
+if(signauxMediasEnCours) return;
+signauxMediasEnCours=true;
+try{
+const s=await sessionValide();
+if(!s||!s.user_id) return;
+let l=lireSignauxMedias(s.user_id);
+while(l.length){
+const lot=l.slice(0,50);
+const r=await Donnees.medias.signalerEnregistres(s,lot);
+if(!r.ok) return;   // pas de connexion ou erreur : ils restent en attente
+l=lireSignauxMedias(s.user_id).filter(c=>!lot.includes(c));
+ecrireSignauxMedias(s.user_id,l);
+}
+}catch(e){}
+finally{signauxMediasEnCours=false;}
+}
+window.addEventListener('online',()=>{envoyerSignauxMedias();});
 
 // Après chaque dessin du fil : on charge les photos qui manquent
 async function chargerPhotosFil(){
@@ -176,9 +219,14 @@ async function precharcherPhotosRecues(s,lignes){
 try{
 const limite=Date.now()-14*24*3600*1000;
 const liste=(lignes||[]).filter(m=>m&&(m.media_type==='photo'||m.media_type==='vocal')&&m.media_chemin&&!m.supprime&&m.expediteur_id!==s.user_id&&new Date(m.created_at).getTime()>limite).slice(0,20);
-for(const m of liste){await obtenirPhoto(s,m.media_chemin);}
+for(const m of liste){
+await obtenirPhoto(s,m.media_chemin);
+// Copie déjà présente sur ce téléphone mais le serveur ne le sait pas encore : on le signale
+if(m.media_enregistre!==true&&await lireMediaLocal(s.user_id,m.media_chemin)) noterMediaEnregistre(s.user_id,m.media_chemin);
+}
 if(document.getElementById('chat-fil')) appliquerUrlsPhotos();
 }catch(e){}
+envoyerSignauxMedias();   // envoie aussi ceux qui attendaient (hors connexion)
 }
 
 // Message supprimé (pour tout le monde) ou masqué (pour moi) : la copie de la photo est effacée de ce téléphone

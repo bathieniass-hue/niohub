@@ -1,4 +1,4 @@
-// Données : médias des messages (photos et vocaux).
+// Données : médias des messages (photos et vocaux). Le serveur supprime les fichiers après 7 jours une fois bien enregistrés par le destinataire (30 jours au plus).
 //  - Donnees.medias : échanges avec le stockage PRIVÉ « messages-medias » de Supabase
 //    (chemin = <vendeur>/<acheteur>/<fichier>.jpg ; seuls ces deux comptes y ont accès).
 //  - lireMediaLocal / ecrireMediaLocal / supprimerMediasLocaux / effacerMediasLocaux : la copie gardée sur CE téléphone,
@@ -6,7 +6,9 @@
 Donnees.medias={
 envoyer(s,chemin,blob){return fetch(SUPABASE_URL+'/storage/v1/object/messages-medias/'+chemin,{method:'POST',headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+s.access_token,'Content-Type':String(blob.type||'image/jpeg').split(';')[0]},body:blob});},   // le type sans les précisions (audio/webm;codecs=opus devient audio/webm)
 telecharger(s,chemin){return fetch(SUPABASE_URL+'/storage/v1/object/authenticated/messages-medias/'+chemin,{headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+s.access_token}});},
-supprimer(s,chemins){return fetch(SUPABASE_URL+'/storage/v1/object/messages-medias',{method:'DELETE',headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+s.access_token,'Content-Type':'application/json'},body:JSON.stringify({prefixes:chemins})});}
+supprimer(s,chemins){return fetch(SUPABASE_URL+'/storage/v1/object/messages-medias',{method:'DELETE',headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+s.access_token,'Content-Type':'application/json'},body:JSON.stringify({prefixes:chemins})});},
+// Prévient le serveur que ces médias sont bien enregistrés sur MON téléphone (il pourra les supprimer du stockage après 7 jours)
+signalerEnregistres(s,chemins){return Donnees._rpc(s,'confirmer_medias_enregistres',{p_chemins:chemins});}
 };
 
 (function(){

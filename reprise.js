@@ -160,9 +160,27 @@ La purge des messages elle-même reste manuelle : purger_messages(p_max, true).
      diagnostic.js). Réutilise obtenirPhoto / urlPhotoPrete de messages-photos.js.
      Point à surveiller : un vocal enregistré sur Android (webm) peut ne pas se
      lire sur un vieil iPhone (mp4 chez eux) : tester entre les deux.
-     À FAIRE : 6c suppression automatique des médias du serveur après 7 jours (à vérifier :
-     supprimer un fichier du stockage par SQL peut laisser le fichier ; passer
-     par l'API ou une Edge Function) ; nettoyer les fichiers orphelins.
+     6c FAIT (SQL et fonction appliqués par Claude via le connecteur Supabase ; côté app : version q8f4z2b6t1, à tester) :
+     suppression automatique des médias du serveur. Règle décidée avec le développeur : un fichier est supprimé du stockage
+     après 7 jours SEULEMENT si le destinataire a signalé « média bien enregistré sur mon téléphone » (messages.media_enregistre),
+     ou s'il n'a aucun message, ou si son message est supprimé ; au plus tard après 30 jours, quoi qu'il arrive.
+     Serveur : colonne messages.media_enregistre (défaut false ; messages déjà lus remplis à true) ; fonction
+     confirmer_medias_enregistres(p_chemins text[]) (appelable par les comptes connectés, ne change que les messages dont je suis
+     le destinataire, 100 chemins au plus) ; fonction medias_expires(p_jours, p_jours_max, p_limite, p_prefixe) réservée au serveur ;
+     table config_interne (secret, illisible depuis l'appli) + verifier_secret_interne ; Edge Function « nettoyer-medias »
+     (sans JWT, protégée par l'en-tête x-cron-secret ; corps facultatif { jours, jours_max, prefixe, essai }) ; tâche pg_cron
+     « nettoyer-medias-messages » tous les jours à 03:30 UTC. Les fichiers sont supprimés par l'API de stockage (pas par SQL,
+     qui laisserait les fichiers). Les messages ne sont jamais modifiés : un média supprimé du serveur reste sur les téléphones
+     qui l'ont, les autres voient « indisponible ».
+     App : messages-photos.js (noterMediaEnregistre, envoyerSignauxMedias) : après chaque copie locale réussie d'un média reçu,
+     le chemin attend dans localStorage niohub_media_signaux_v1_<uid> (par compte, règle du masquage) puis part par lots de 50 ;
+     sans connexion il reste en attente (réessai au retour de la connexion et à chaque arrivée de messages) ; rattrapage dans
+     precharcherPhotosRecues pour les copies déjà présentes que le serveur ne connaît pas encore. Donnees.medias.signalerEnregistres
+     dans donnees-medias.js. Aucun nouveau fichier.
+     Tests faits par Claude : essai à blanc de la fonction (0 fichier à supprimer, mauvais secret refusé 401), fonction confirmer
+     (expéditeur et étranger : 0 ; destinataire : 1 ; deuxième fois : 0, puis annulé). RESTE À FAIRE : (1) test réel de suppression
+     sur un fichier de test, avec l'accord du développeur : appeler la fonction avec { "jours":0, "jours_max":0, "prefixe":"<chemin>" }
+     (essai:false) ; (2) vérifier après le 12 décembre que les fichiers du 5 décembre ont disparu du stockage.
   d) Étape 7 : sauvegarde Google facultative.
   e) Planifier la purge automatique des messages (après observation).
   f) Notifications push qui ne fonctionnent plus : à traiter séparément.
@@ -178,9 +196,9 @@ version. Je suis débutant, je travaille depuis mon téléphone : explique
 simplement, en français, avec les risques et les tests. Ne code qu'après
 m'avoir détaillé ce qui change et comment le tester, une modification à la
 fois. Où on en est : chantier Local-First des messages, étapes 1 à 5 faites ;
-points a et b livrés ; étape 6a-2 (photos) testée et validée. 6b (vocaux) livrée en version r6t3w8n2d5, à tester (surtout lecture entre Android et iPhone). Avant 6b, il y avait eu de petits réglages (données du compte, puis affichage des listes achats/commandes : sélection par appui long, version r4w7j2e8x5 ; puis sélection et suppression de discussions dans Messages, version g6d2s9u4k7 ; puis épingler des discussions, version h3p8v5n2w6 ; puis épingler des messages, dernière version k2n7w4v9c3, à tester) :
+points a et b livrés ; étape 6a-2 (photos) testée et validée. 6b (vocaux) livrée en version r6t3w8n2d5, à tester (surtout lecture entre Android et iPhone). Avant 6b, il y avait eu de petits réglages (données du compte, puis affichage des listes achats/commandes : sélection par appui long, version r4w7j2e8x5 ; puis sélection et suppression de discussions dans Messages, version g6d2s9u4k7 ; puis épingler des discussions, version h3p8v5n2w6 ; puis épingler des messages, version k2n7w4v9c3) :
 A livré (données masquées 30 jours après déconnexion), B (favoris par compte) et C (petits caches) livrés, dernière version c8n3v6y1p9, à tester ; puis
-test d'expiration ; ensuite 6c suppression après 7 jours, puis le reste de la liste de reprise.js. Le connecteur Supabase est connecté : tu peux appliquer
+test d'expiration ; 6c (suppression des médias du serveur : 7 jours après « bien enregistré » par le destinataire, 30 jours au plus) est faite côté serveur et côté app (version q8f4z2b6t1, à tester) ; il reste son test réel de suppression, puis le reste de la liste de reprise.js. Le connecteur Supabase est connecté : tu peux appliquer
 le SQL toi-même, mais montre-le moi et attends mon « Oui ». Termine chaque étape par
 un prompt de reprise à jour. »
 =====================================================================

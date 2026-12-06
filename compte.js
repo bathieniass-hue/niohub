@@ -47,7 +47,7 @@ if(typeof sauverAcks==='function') sauverAcks();
 }
 // Petits morceaux rangés par numéro de compte : favoris (favoris.js), « déjà vu » des notifications (notifications.js),
 // messages supprimés pour moi (donnees-messages-locales.js), discussions épinglées (selection-conversations.js), messages épinglés (messages-epingles.js). On garde seulement ceux du compte connecté, du compte masqué et de l'invité.
-const PREFIXES_PAR_COMPTE=['niohub_favoris_v2_','niohub_vu_v1_','niohub_masques_v1_','niohub_epingles_v1_','niohub_epingles_msg_v1_'];
+const PREFIXES_PAR_COMPTE=['niohub_favoris_v2_','niohub_vu_v1_','niohub_masques_v1_','niohub_epingles_v1_','niohub_epingles_msg_v1_','niohub_media_signaux_v1_'];
 function effacerPetitsDonnees(uid){
 try{
 Object.keys(localStorage).forEach(k=>{
