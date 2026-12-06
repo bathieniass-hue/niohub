@@ -144,6 +144,8 @@ grant select on public.presence_utilisateurs to authenticated;
 drop policy if exists \"admin lit presence\" on public.presence_utilisateurs;
 create policy \"admin lit presence\" on public.presence_utilisateurs for select to authenticated using (public.est_admin());
 alter table public.presence_utilisateurs add column if not exists en_ligne boolean not null default false;
+alter table public.presence_utilisateurs add column if not exists secondes_attente integer not null default 0;
+alter table public.presence_utilisateurs add column if not exists secondes_attente_messages integer not null default 0;
 create table if not exists public.presence_jours (
   user_id uuid not null references auth.users(id) on delete cascade,
   jour date not null,
@@ -558,21 +560,27 @@ const carte=h('div',{class:'config verification',style:'margin-bottom:14px'});
 carte.append(h('h2',null,'Temps en ligne'),h('p',null,'Chargement…'));
 (async()=>{
 let jours=null;
+let att={app:0,msg:0};   // temps pas encore écrit dans presence_jours (moins de 5 minutes), gardé sur la ligne de présence
 try{
 const debut=new Date(Date.now()-29*86400000).toISOString().slice(0,10);
-const rp=await api('presence_jours?select=*&user_id=eq.'+encodeURIComponent(r.user_id)+'&jour=gte.'+debut+'&order=jour.desc&limit=31');
+const id=encodeURIComponent(r.user_id);
+const [rp,rq]=await Promise.all([
+api('presence_jours?select=*&user_id=eq.'+id+'&jour=gte.'+debut+'&order=jour.desc&limit=31'),
+api('presence_utilisateurs?select=secondes_attente,secondes_attente_messages&user_id=eq.'+id+'&limit=1')
+]);
 if(rp.ok) jours=await rp.json();
+if(rq.ok){const x=(await rq.json())[0];if(x) att={app:x.secondes_attente||0,msg:x.secondes_attente_messages||0};}
 }catch(e){}
 carte.replaceChildren(h('h2',null,'Temps en ligne'));
 if(!jours){carte.append(h('p',null,'Impossible de lire le temps en ligne (table absente ou droits administrateur manquants).'));return;}
-if(!jours.length){carte.append(h('p',null,'Aucun temps enregistré pour l\'instant (il se cumule dès que cet utilisateur utilise l\'appli).'));return;}
+if(!jours.length&&!att.app){carte.append(h('p',null,'Aucun temps enregistré pour l\'instant (il se cumule dès que cet utilisateur utilise l\'appli).'));return;}
 const auj=new Date().toISOString().slice(0,10);
 const il7=new Date(Date.now()-6*86400000).toISOString().slice(0,10);
-const somme=(f)=>jours.filter(f).reduce((a,j)=>({app:a.app+(j.secondes_app||0),msg:a.msg+(j.secondes_messages||0)}),{app:0,msg:0});
+const somme=(f)=>jours.filter(f).reduce((a,j)=>({app:a.app+(j.secondes_app||0),msg:a.msg+(j.secondes_messages||0)}),{app:att.app,msg:att.msg});   // + temps en attente (pas encore écrit)
 const ligne=(titre,s)=>h('div',{class:'ligne-verif'},h('span',null,titre),h('b',null,dureeLisible(s.app)+' (Messages : '+dureeLisible(s.msg)+')'));
 carte.append(ligne('Aujourd\'hui',somme(j=>j.jour===auj)),ligne('7 derniers jours',somme(j=>j.jour>=il7)),ligne('30 derniers jours',somme(()=>true)));
 carte.append(h('p',null,'Par jour :'));
-jours.slice(0,7).forEach(j=>{
+jours.slice(0,7).forEach(j=>{   // (le temps en attente est dans les totaux ci-dessus, pas dans ce détail)
 let nom=j.jour;
 try{nom=new Date(j.jour+'T00:00:00Z').toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'});}catch(e){}
 carte.append(h('div',{class:'ligne-verif'},h('span',null,nom),h('b',null,dureeLisible(j.secondes_app)+' (Messages : '+dureeLisible(j.secondes_messages)+')')));
@@ -597,12 +605,12 @@ if(rp.ok) liste=await rp.json(); else erreur=true;
 if(rq.ok) pres=(await rq.json())[0]||null; else presErreur=true;
 }catch(e){erreur=true;presErreur=true;}
 carte.replaceChildren(h('h2',null,'Présence et téléphones'));
-// Présence : « en ligne » = signal reçu depuis moins de 75 secondes (l'administrateur voit toujours, même si l'utilisateur a masqué son statut aux autres)
+// Présence : « en ligne » = signal reçu depuis moins de 150 secondes (l'administrateur voit toujours, même si l'utilisateur a masqué son statut aux autres)
 if(presErreur){carte.append(h('p',null,'Présence illisible (table absente ou droits administrateur manquants).'));}
 else if(!pres){carte.append(h('p',null,'Pas encore de présence enregistrée (après la prochaine ouverture de l\'appli par cet utilisateur).'));}
 else{
 const maintenant=Date.now();
-const recent=iso=>!!iso&&maintenant-new Date(iso).getTime()<75000;
+const recent=iso=>!!iso&&maintenant-new Date(iso).getTime()<150000;
 if(pres.en_ligne===true&&recent(pres.vu_app)){
 carte.append(h('div',{class:'verdict oui'},'● En ligne maintenant'+(recent(pres.vu_messages)?' · dans Messages':'')));
 }else{

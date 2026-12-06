@@ -88,6 +88,15 @@ La purge des messages elle-même reste manuelle : purger_messages(p_max, true).
      précédent, 45 s max) et signaler_hors_ligne (30 s max) ; nettoyage pg_cron « nettoyer-presence-jours » chaque nuit à 03:10 (plus de 90 jours supprimés).
      Admin : carte « Temps en ligne » (carteTemps dans admin.js : aujourd'hui, 7 jours, 30 jours, détail par jour). Texte des Paramètres mis à jour (temps passé).
      Testé côté serveur (transaction annulée) : 20 s + 10 s = 30 s cumulés, hors ligne immédiat, un utilisateur ne peut pas lire presence_jours.
+     Livraison 3 TESTÉE par le développeur (version k3w8n5d2r7).
+     Livraison 4 FAIT, version m6p2v8s4x9, à tester : ÉCONOMIES SUPABASE (offre gratuite). Signal de vie toutes les 60 s (au lieu de 30), « en ligne » = signal de
+     moins de 150 s (serveur statut_en_ligne et admin.js) ; le temps passé reste « en attente » sur la ligne de présence (colonnes secondes_attente et
+     secondes_attente_messages) et n'est écrit dans presence_jours que toutes les 300 s ou à la sortie (signaler_hors_ligne) : une écriture sur deux en moins ;
+     pause d'inactivité : 2 min sans toucher (touchstart, pointerdown, keydown, scroll, click) = « hors ligne » puis plus aucun signal, le premier toucher relance
+     (verification locale toutes les 20 s, sans requête). La vérification de l'autre dans le chat reste à 15 s (lecture seule), en pause aussi. L'admin additionne le
+     temps en attente aux totaux (carteTemps). Testé côté serveur (transaction annulée) : 60 s en attente, 340 s transférées au-delà de 300 s, sortie = 375 s, hors ligne.
+     Contrôle gratuit conseillé : Supabase > Usage (Egress, Realtime Messages) pour voir la marge (quotas gratuits : 5 Go de sorties, 2 millions de messages Realtime).
+     Idée possible plus tard : Realtime Presence (zéro écriture), non testable sans deux téléphones ; bouton « Actualiser » et liste « en ligne maintenant » dans l'admin.
      À FAIRE par le développeur : mentionner le temps passé dans conditions.html (à sa décision).
 
   Zone d'écriture du chat (demande du développeur) : FAIT, version w5c8n3d7p4, à tester. Champ vide : le bouton rond de droite

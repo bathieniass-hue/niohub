@@ -1,19 +1,23 @@
 // NioHub : présence « en ligne » (logique seule, aucun HTML : l'affichage est dans ecran-messages.js / ecran-parametres.js + style.css).
-// - Un signal de vie part toutes les 30 secondes quand l'appli est visible (fonction serveur signaler_presence).
-//   « En ligne » = signal reçu depuis moins de 75 secondes. L'administrateur voit la présence dans toute l'appli (voir admin.js).
+// - Un signal de vie part toutes les 60 secondes quand l'appli est visible et utilisée (fonction serveur signaler_presence).
+//   « En ligne » = signal reçu depuis moins de 150 secondes. L'administrateur voit la présence dans toute l'appli (voir admin.js).
 // - Entre utilisateurs : « en ligne » dans l'en-tête du chat seulement si l'autre est dans la section Messages, qu'on a déjà échangé des messages,
 //   qu'aucun blocage n'existe et que les deux ont gardé leur statut visible (tout est vérifié par le serveur : statut_en_ligne).
+// - Aucun toucher pendant 2 minutes : « hors ligne » puis pause ; le premier toucher relance (économise la base et le forfait).
 // - Quand l'appli passe en arrière-plan ou se ferme, un signal « hors ligne » part aussitôt (fonction serveur signaler_hors_ligne) ;
-//   sans lui (batterie vide, réseau coupé), le serveur considère la personne hors ligne après 75 secondes.
+//   sans lui (batterie vide, réseau coupé), le serveur considère la personne hors ligne après 150 secondes.
 // - Entrer dans Messages ou en sortir envoie un signal tout de suite (enveloppe de montrer()).
 // - Le serveur cumule aussi le temps passé en ligne, par jour (table presence_jours, lisible par l'administrateur seulement).
 // - Le réglage « Statut en ligne » (Paramètres) est gardé sur le serveur, par compte.
 // L'en-tête change seulement par la classe « en-ligne » sur #chat (style.css).
 (function(){
-var DELAI_MS=30000;        // signal de vie
+var DELAI_MS=60000;        // signal de vie (60 s : le serveur garde « en ligne » 150 s)
 var DELAI_CHAT_MS=15000;   // vérification de l'autre personne (simple lecture) quand une discussion est ouverte
 var minuteur=null;
 var minuteurChat=null;
+var enPause=false;        // inactif depuis plus de 2 minutes : plus aucun signal jusqu'au prochain toucher
+var derniereActivite=Date.now();
+var INACTIF_MS=120000;
 var parti=false;          // le signal « hors ligne » est déjà parti (remis à faux dès qu'un signal de vie réussit)
 var enCours=false;
 var relancer=false;
@@ -26,7 +30,7 @@ return typeof vueCourante!=='undefined'&&(vueCourante==='chat'||vueCourante==='c
 }
 
 async function signal(){
-if(impossible) return;
+if(impossible||enPause) return;
 if(enCours){relancer=true;return;}
 if(document.visibilityState!=='visible'||!navigator.onLine) return;
 enCours=true;
@@ -44,7 +48,7 @@ if(relancer){relancer=false;setTimeout(signal,0);}
 }
 window.signalerPresence=signal;
 
-// Je quitte : on utilise la session déjà en mémoire (pas d'attente possible à la fermeture). Si elle est périmée, le délai de 75 s fait le travail.
+// Je quitte : on utilise la session déjà en mémoire (pas d'attente possible à la fermeture). Si elle est périmée, le délai de 150 s fait le travail.
 function envoyerHorsLigne(){
 if(parti||impossible) return;
 try{
@@ -69,7 +73,7 @@ async function majStatutChat(){
 var page=document.getElementById('chat');
 if(!page) return;
 if(typeof vueCourante==='undefined'||vueCourante!=='chat'||typeof chatCourant==='undefined'||!chatCourant||impossible){retirerEnLigne();return;}
-if(document.visibilityState!=='visible'||!navigator.onLine) return;
+if(enPause||document.visibilityState!=='visible'||!navigator.onLine) return;
 var c=chatCourant;
 var n=++numChat;
 try{
@@ -123,17 +127,30 @@ envelopper('fermerChat',retirerEnLigne,null);
 var etaitDansMessages=false;
 envelopper('montrer',function(){etaitDansMessages=dansMessages();},function(){if(dansMessages()!==etaitDansMessages) signal();});
 
+// Inactivité : aucun toucher pendant 2 minutes -> « hors ligne » et plus aucun signal ; le premier toucher relance tout.
+function activite(){
+derniereActivite=Date.now();
+if(enPause){enPause=false;signal();majStatutChat();}
+}
+function verifierInactivite(){   // vérification locale, aucune requête
+if(enPause||document.visibilityState!=='visible') return;
+if(Date.now()-derniereActivite>INACTIF_MS){enPause=true;envoyerHorsLigne();}
+}
+
 function demarrer(){
 if(minuteur) return;
+['touchstart','pointerdown','keydown','scroll','click'].forEach(function(n){document.addEventListener(n,activite,{passive:true,capture:true});});
+setInterval(verifierInactivite,20000);
 signal();
 minuteur=setInterval(signal,DELAI_MS);
 minuteurChat=setInterval(majStatutChat,DELAI_CHAT_MS);   // ne fait rien (aucune requête) hors d'une discussion ouverte
 document.addEventListener('visibilitychange',function(){
 if(document.visibilityState==='hidden') envoyerHorsLigne();
-else{signal();majStatutChat();}
+else{enPause=false;derniereActivite=Date.now();signal();majStatutChat();}
 });
 window.addEventListener('pagehide',envoyerHorsLigne);
 window.addEventListener('online',function(){signal();majStatutChat();});
+// (le signal de vie ne part plus tant que l'appli est en pause d'inactivité)
 }
 apresAccueil(demarrer,4000);
 })();
