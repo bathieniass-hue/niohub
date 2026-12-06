@@ -60,6 +60,17 @@ appareil, restriction UPDATE, purge avec corbeille et tâche de nettoyage).
 La purge des messages elle-même reste manuelle : purger_messages(p_max, true).
 
 À faire, une modification à la fois :
+  Épingler des messages dans une discussion (demande du développeur) : FAIT, version k2n7w4v9c3 (construite sur la version r6t3w8n2d5
+     avec les vocaux), à tester. Nouveau fichier messages-epingles.js (déclaré dans index.html, sw.js et diagnostic.js). Appui long sur
+     un message (sélection du chat), puis bouton épingle à côté de la poubelle (« désépingler » si tous les messages choisis le sont déjà).
+     Maximum 3 par discussion. Bandeau #chat-epingles sous l'en-tête fixe, pleine largeur : icône épingle + début du message coupé par « … »
+     (« Photo » pour une photo, « Message vocal (1:15) » pour un vocal), un seul message montré ; à droite, un trait vertical par message
+     épinglé (aucun s'il n'y en a qu'un), le trait du message montré en vert. Toucher le bandeau : va au message (allerAuMessage) puis
+     le bandeau passe au suivant, du plus récent au plus ancien, avec reboucle. Épingles gardées sur le téléphone, par compte et par
+     discussion (niohub_epingles_msg_v1_<uid>, { 'vendeur|acheteur': [{id,t,d}] }) : l'autre personne ne les voit pas ; elles suivent
+     la règle du masquage (PREFIXES_PAR_COMPTE dans compte.js). Message supprimé (pour moi ou pour tout le monde) ou discussion effacée =
+     épingle retirée (majEpinglesChat(true) après chaque redessin du fil). Un message pas encore parti ne peut pas être épinglé.
+
   Épingler des discussions (demande du développeur) : FAIT, version h3p8v5n2w6, à tester. En sélection (liste Messages), un bouton
      épingle apparaît à côté de la poubelle (« désépingler », icône barrée, si toutes les discussions choisies sont déjà épinglées).
      Les épinglées passent en haut de la liste (classées par dernier message dans chaque groupe), avec un petit repère épingle à côté
@@ -167,7 +178,7 @@ version. Je suis débutant, je travaille depuis mon téléphone : explique
 simplement, en français, avec les risques et les tests. Ne code qu'après
 m'avoir détaillé ce qui change et comment le tester, une modification à la
 fois. Où on en est : chantier Local-First des messages, étapes 1 à 5 faites ;
-points a et b livrés ; étape 6a-2 (photos) testée et validée. 6b (vocaux) livrée en version r6t3w8n2d5, à tester (surtout lecture entre Android et iPhone). Avant 6b, il y avait eu de petits réglages (données du compte, puis affichage des listes achats/commandes : sélection par appui long, version r4w7j2e8x5 ; puis sélection et suppression de discussions dans Messages, version g6d2s9u4k7 ; puis épingler des discussions, version h3p8v5n2w6, à tester) :
+points a et b livrés ; étape 6a-2 (photos) testée et validée. 6b (vocaux) livrée en version r6t3w8n2d5, à tester (surtout lecture entre Android et iPhone). Avant 6b, il y avait eu de petits réglages (données du compte, puis affichage des listes achats/commandes : sélection par appui long, version r4w7j2e8x5 ; puis sélection et suppression de discussions dans Messages, version g6d2s9u4k7 ; puis épingler des discussions, version h3p8v5n2w6 ; puis épingler des messages, dernière version k2n7w4v9c3, à tester) :
 A livré (données masquées 30 jours après déconnexion), B (favoris par compte) et C (petits caches) livrés, dernière version c8n3v6y1p9, à tester ; puis
 test d'expiration ; ensuite 6c suppression après 7 jours, puis le reste de la liste de reprise.js. Le connecteur Supabase est connecté : tu peux appliquer
 le SQL toi-même, mais montre-le moi et attends mon « Oui ». Termine chaque étape par

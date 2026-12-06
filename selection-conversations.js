@@ -181,9 +181,9 @@ if(chemins.length&&typeof oublierPhotosLocales==='function') await oublierPhotos
 try{localStorage.removeItem(cleCacheChat(c));}catch(e){}
 }
 if(faites.length){
-// Une discussion effacée n'a plus d'épingle
+// Une discussion effacée n'a plus d'épingle, ni pour elle ni pour ses messages (messages-epingles.js)
 chargerEpinglesConv(s.user_id);
-faites.forEach(c=>epinglesConv.delete(c.cle));
+faites.forEach(c=>{epinglesConv.delete(c.cle);if(typeof oublierEpinglesDiscussion==='function') oublierEpinglesDiscussion(s.user_id,c.cle);});
 sauverEpinglesConv(s.user_id);
 // Messages écrits dans ces discussions mais pas encore partis : retirés de la file
 fileMessages=fileMessages.filter(q=>!faites.some(c=>q.vendeur_id===c.vendeurId&&q.acheteur_id===c.acheteurId));

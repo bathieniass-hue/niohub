@@ -276,6 +276,8 @@ await Promise.race([chargerRestrictionsChat(s,true),new Promise(r=>setTimeout(r,
 majEtatBlocageChat();
 dessinerEnteteChat();
 dessinerProduitChat();
+epingleAffichee=-1;
+majEpinglesChat(false);   // messages épinglés de cette discussion (messages-epingles.js)
 document.getElementById('chat-fil').innerHTML=vueChatVide('Chargement…');
 document.getElementById('chat-erreur').textContent='';
 document.getElementById('chat-texte').value='';
@@ -326,6 +328,7 @@ return fileMessages.filter(q=>q.acheteur_id===c.acheteurId&&q.vendeur_id===c.ven
 }
 function recomposerChat(descendre){
 chatMessages=chatLignes.concat(pendingPourChat());
+majEpinglesChat(true);   // retire les épingles dont le message a disparu
 dessinerFil(descendre);
 }
 
@@ -800,6 +803,7 @@ page.classList.toggle('selection',selectionChat.size>0);
 const n=document.getElementById('chat-compte');
 if(n) n.textContent=selectionChat.size?String(selectionChat.size):'';
 document.querySelectorAll('#chat-fil .bulle.touchable').forEach(b=>b.classList.toggle('choisie',selectionChat.has(b.getAttribute('data-mid'))));
+majBoutonEpingleChat();   // épingler ou désépingler (messages-epingles.js)
 }
 
 function basculerSelectionMessage(bulle){
