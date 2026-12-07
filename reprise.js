@@ -102,6 +102,19 @@ La purge des messages elle-même reste manuelle : purger_messages(p_max, true).
      filtre « En ligne maintenant » dans l'onglet Profils (filtrerEnLigne : lit presence_utilisateurs, en_ligne ET signal de moins de 150 s, 100 personnes au plus,
      puis ouvre la liste avec user_id=in.(...) ; bouton Actualiser dans la barre du filtre, sans ajouter d'étape au bouton Retour). Aucun SQL, aucun réglage nouveau.
      Demande du développeur : l'application admin demande beaucoup de réglages, garder les nouveautés simples (brancher sur l'existant, ni écran ni réglage en plus).
+     Livraison 5 TESTÉE ou en cours de test par le développeur (admin : Actualiser + filtre En ligne maintenant).
+     Livraison 6 FAIT, version p2q7h4t9z5, à tester : PLUSIEURS COMPTES SUR UN TÉLÉPHONE. Demande du développeur : changer de compte toujours possible, la
+     connexion d'un autre compte n'efface plus rien, chaque compte ne charge que ses propres données et produits. Avant : une seule note « masqué » (niohub_masque_v1),
+     un autre compte effaçait tout. Maintenant (compte.js) : liste niohub_masques_comptes_v1 = { numéroDeCompte: dateLimite } ; à la déconnexion le compte y est ajouté
+     (NIOHUB_MASQUE_JOURS jours, config.js) ; la connexion d'un compte le retire de la liste ; seul un compte dont la date est dépassée est effacé, et SEUL lui
+     (purgerCompteLocal -> effacerDonneesDeCompte dans donnees-messages-locales.js, qui appelle effacerMessagesLocauxDe, effacerMediasLocauxDe (donnees-medias.js)
+     et effacerDonneesHorsLigneDe (donnees-hors-ligne.js)). comptesGardes() = compte connecté + comptes de la liste + « anon » (utilisé par nettoyerComptesOublies et
+     par messages.js pour les accusés en attente). L'ancienne note à un seul compte est reprise dans la liste puis retirée (lireMasques). Clé niohub_rattrapage_acks_v1_
+     ajoutée aux données par compte. Si un AUTRE compte se connecte dans la même ouverture de l'appli (variable uidActifPage dans sauverTokens), la page se recharge
+     une fois pour ne rien garder en mémoire de l'ancien compte. Rangement par compte déjà en place : niohub_donnees (clé uid|url), niohub_messages (uid|id, index uid),
+     niohub_medias (uid|chemin), petites données par préfixe ; « Mes produits » = catalogue public filtré par user_id du compte connecté (app.js, mesProduitsListe).
+     Testé en simulation : liste des comptes, expiration d'un seul compte, migration, effacement par compte dans les trois bases (fausse IndexedDB). Reste à tester sur téléphone.
+     Pour tester l'expiration : mettre NIOHUB_MASQUE_JOURS=0.003 dans config.js (environ 4 minutes), puis remettre 30.
      À FAIRE par le développeur : mentionner le temps passé dans conditions.html (à sa décision).
 
   Zone d'écriture du chat (demande du développeur) : FAIT, version w5c8n3d7p4, à tester. Champ vide : le bouton rond de droite

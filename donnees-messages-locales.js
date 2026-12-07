@@ -182,6 +182,29 @@ t.onabort=()=>res();
 });
 }catch(e){}
 };
+// Messages d'UN seul compte (les autres comptes ne sont pas touchés)
+window.effacerMessagesLocauxDe=async function(uid){
+try{
+if(!uid||uid==='anon') return;
+try{localStorage.removeItem(PREFIXE_MASQUES+uid);}catch(e){}
+const db=await ouvrirBaseMessages();
+await new Promise(res=>{
+const t=db.transaction('messages','readwrite');
+const cur=t.objectStore('messages').index('uid').openCursor(IDBKeyRange.only(uid));
+cur.onsuccess=()=>{const c=cur.result;if(c){c.delete();c.continue();}};
+t.oncomplete=()=>res();
+t.onerror=()=>res();
+t.onabort=()=>res();
+});
+}catch(e){}
+};
+// Tout ce qu'UN compte a laissé sur ce téléphone : messages, photos et vocaux, copies hors ligne. Appelé par compte.js (purgerCompteLocal)
+// quand le délai de ce compte est dépassé : les autres comptes ne sont jamais touchés.
+window.effacerDonneesDeCompte=async function(uid){
+try{await window.effacerMessagesLocauxDe(uid);}catch(e){}
+try{if(typeof window.effacerMediasLocauxDe==='function') await window.effacerMediasLocauxDe(uid);}catch(e){}
+try{if(typeof window.effacerDonneesHorsLigneDe==='function') await window.effacerDonneesHorsLigneDe(uid);}catch(e){}
+};
 const effacerAvant=window.effacerDonneesHorsLigne;
 window.effacerDonneesHorsLigne=async function(){
 try{await window.effacerMessagesLocaux();}catch(e){}

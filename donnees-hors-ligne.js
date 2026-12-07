@@ -110,6 +110,22 @@ t.onerror=()=>res();
 }catch(e){}
 };
 
+// Copies privées d'UN seul compte (les autres comptes et l'invité ne sont pas touchés) : appelé quand le délai de ce compte est dépassé
+window.effacerDonneesHorsLigneDe=async function(uid){
+try{
+if(!uid||uid==='anon') return;
+const db=await ouvrirBase();
+await new Promise(res=>{
+const t=db.transaction('reponses','readwrite');
+const cur=t.objectStore('reponses').openCursor();
+cur.onsuccess=()=>{const c=cur.result;if(c){if(c.value.uid===uid) c.delete();c.continue();}};
+t.oncomplete=()=>res();
+t.onerror=()=>res();
+t.onabort=()=>res();
+});
+}catch(e){}
+};
+
 // Chargement automatique en arrière-plan : une fois l'accueil affiché, on télécharge les écrans de l'utilisateur
 // (discussions, commandes, achats, avis, boutique, profil, service client) pour qu'ils s'ouvrent aussi sans connexion.
 // Les adresses sont les mêmes que celles des écrans, pour que la copie soit retrouvée hors ligne.

@@ -4,8 +4,8 @@ function lireSession(){try{return JSON.parse(localStorage.getItem(CLE_SESSION)||
 function enregistrerSession(s){localStorage.setItem(CLE_SESSION,JSON.stringify(s));}
 function oublierSession(){
 if(typeof retirerPushAuDepart==='function') retirerPushAuDepart();
-// Les données du compte (messages, photos, copies hors ligne) ne sont plus effacées tout de suite :
-// elles restent masquées sur ce téléphone pendant NIOHUB_MASQUE_JOURS jours (voir masquerDonnees plus bas).
+// Les données du compte (messages, photos, copies hors ligne) ne sont pas effacées : elles restent gardées sur ce téléphone
+// pendant NIOHUB_MASQUE_JOURS jours, même si un autre compte se connecte (voir masquerDonnees plus bas).
 masquerDonnees((lireSession()||{}).user_id);
 localStorage.removeItem(CLE_SESSION);
 try{
@@ -14,22 +14,49 @@ Object.keys(localStorage).filter(k=>k.indexOf('niohub_chat_')===0||k==='niohub_f
 if(typeof fileMessages!=='undefined') fileMessages=[];
 }catch(e){}
 }
-// ---- Données masquées après la déconnexion ----
-// Les copies gardées sur le téléphone sont rangées par numéro de compte : sans connexion, personne ne les lit.
-// À la déconnexion on note seulement « masqué jusqu'à telle date ». Puis, à l'ouverture de l'appli et à chaque connexion :
-//  - même compte avant la date : on retire la note, tout revient ;
-//  - date dépassée, ou autre compte : tout est effacé (reste alors seulement ce que le serveur renvoie).
-const CLE_MASQUE='niohub_masque_v1';
-function lireMasque(){
+// ---- Comptes gardés sur ce téléphone après la déconnexion ----
+// Les copies gardées sur le téléphone (messages, photos, vocaux, copies hors ligne, favoris…) sont rangées par numéro de compte :
+// un compte ne lit jamais celles d'un autre. À la déconnexion on note seulement « ce compte est gardé jusqu'à telle date »
+// (NIOHUB_MASQUE_JOURS jours). On peut changer de compte autant de fois qu'on veut : se connecter avec un autre compte n'efface RIEN.
+//  - le compte revient avant sa date : son compte à rebours est retiré, tout est là ;
+//  - la date d'un compte est dépassée : seules SES données sont effacées (celles des autres comptes ne bougent pas).
+const CLE_MASQUES='niohub_masques_comptes_v1';   // { numéroDeCompte: dateLimite }
+const CLE_MASQUE='niohub_masque_v1';             // ancienne note (un seul compte) : reprise dans la liste, puis retirée
+function joursGardes(){return (typeof NIOHUB_MASQUE_JOURS==='number'&&NIOHUB_MASQUE_JOURS>0)?NIOHUB_MASQUE_JOURS:30;}
+function ecrireMasques(l){try{localStorage.setItem(CLE_MASQUES,JSON.stringify(l));return true;}catch(e){return false;}}
+function lireMasques(){
+let l={};
 try{
-const m=JSON.parse(localStorage.getItem(CLE_MASQUE)||'null');
-return (m&&m.uid&&typeof m.jusqu==='number')?m:null;
-}catch(e){return null;}
+const x=JSON.parse(localStorage.getItem(CLE_MASQUES)||'null');
+if(x&&typeof x==='object'&&!Array.isArray(x)) l=x;
+}catch(e){l={};}
+Object.keys(l).forEach(u=>{if(typeof l[u]!=='number') l[u]=Date.now()+joursGardes()*86400000;});
+try{
+const a=JSON.parse(localStorage.getItem(CLE_MASQUE)||'null');
+if(a&&a.uid&&typeof a.jusqu==='number'){
+if(!(l[a.uid]>=a.jusqu)) l[a.uid]=a.jusqu;
+if(ecrireMasques(l)) localStorage.removeItem(CLE_MASQUE);
+}else if(localStorage.getItem(CLE_MASQUE)!==null){
+localStorage.removeItem(CLE_MASQUE);
+}
+}catch(e){}
+return l;
 }
 function masquerDonnees(uid){
-if(!uid) return;   // pas de compte connecté (ex. deuxième appel) : on garde la note existante
-const jours=(typeof NIOHUB_MASQUE_JOURS==='number'&&NIOHUB_MASQUE_JOURS>0)?NIOHUB_MASQUE_JOURS:30;
-try{localStorage.setItem(CLE_MASQUE,JSON.stringify({uid:uid,jusqu:Date.now()+jours*86400000}));}catch(e){}
+if(!uid) return;   // pas de compte connecté (ex. deuxième appel) : on garde les notes existantes
+const l=lireMasques();
+l[uid]=Date.now()+joursGardes()*86400000;
+ecrireMasques(l);
+}
+// Les comptes dont les petites données restent sur ce téléphone : le compte connecté, les comptes gardés, l'invité
+function comptesGardes(){
+const g=new Set(['anon']);
+try{
+const sc=lireSession();
+if(sc&&sc.user_id) g.add(sc.user_id);
+Object.keys(lireMasques()).forEach(u=>g.add(u));
+}catch(e){}
+return g;
 }
 function retirerAccusesDuCompte(uid){
 // Accusés de réception pas encore envoyés (messages.js) : on les retire aussi, sinon le serveur pourrait purger
@@ -46,8 +73,9 @@ if(typeof sauverAcks==='function') sauverAcks();
 }catch(e){}
 }
 // Petits morceaux rangés par numéro de compte : favoris (favoris.js), « déjà vu » des notifications (notifications.js),
-// messages supprimés pour moi (donnees-messages-locales.js), discussions épinglées (selection-conversations.js), messages épinglés (messages-epingles.js). On garde seulement ceux du compte connecté, du compte masqué et de l'invité.
-const PREFIXES_PAR_COMPTE=['niohub_favoris_v2_','niohub_vu_v1_','niohub_masques_v1_','niohub_epingles_v1_','niohub_epingles_msg_v1_','niohub_media_signaux_v1_'];
+// messages supprimés pour moi (donnees-messages-locales.js), discussions épinglées (selection-conversations.js), messages épinglés (messages-epingles.js),
+// rattrapage des accusés (messages.js). On garde seulement ceux du compte connecté, des comptes gardés et de l'invité.
+const PREFIXES_PAR_COMPTE=['niohub_favoris_v2_','niohub_vu_v1_','niohub_masques_v1_','niohub_epingles_v1_','niohub_epingles_msg_v1_','niohub_media_signaux_v1_','niohub_rattrapage_acks_v1_'];
 function effacerPetitsDonnees(uid){
 try{
 Object.keys(localStorage).forEach(k=>{
@@ -57,11 +85,7 @@ PREFIXES_PAR_COMPTE.forEach(p=>{if(k===p+uid) localStorage.removeItem(k);});
 }
 function nettoyerComptesOublies(){
 try{
-const garder=new Set(['anon']);
-const sc=lireSession();
-if(sc&&sc.user_id) garder.add(sc.user_id);
-const m=lireMasque();
-if(m) garder.add(m.uid);
+const garder=comptesGardes();
 Object.keys(localStorage).forEach(k=>{
 PREFIXES_PAR_COMPTE.forEach(p=>{
 if(k.indexOf(p)===0&&!garder.has(k.slice(p.length))) localStorage.removeItem(k);
@@ -69,31 +93,31 @@ if(k.indexOf(p)===0&&!garder.has(k.slice(p.length))) localStorage.removeItem(k);
 });
 }catch(e){}
 }
-function purgerDonneesMasquees(){
+// Efface TOUT ce qu'un seul compte a laissé sur ce téléphone (les autres comptes ne sont pas touchés)
+function purgerCompteLocal(uid){
+if(!uid||uid==='anon') return;
+try{effacerPetitsDonnees(uid);retirerAccusesDuCompte(uid);}catch(e){}
 try{
-const m=lireMasque();
-if(m){effacerPetitsDonnees(m.uid);retirerAccusesDuCompte(m.uid);}
-localStorage.removeItem(CLE_MASQUE);
-}catch(e){}
-try{
-if(typeof effacerDonneesHorsLigne==='function'){
-const p=effacerDonneesHorsLigne();   // efface aussi messages et photos (enveloppes dans donnees-messages-locales.js)
+if(typeof effacerDonneesDeCompte==='function'){   // messages, photos, vocaux et copies hors ligne de ce compte (donnees-messages-locales.js)
+const p=effacerDonneesDeCompte(uid);
 if(p&&typeof p.catch==='function') p.catch(()=>{});
 }
 }catch(e){}
 }
 function verifierMasque(uidConnecte){
 try{
-const m=lireMasque();
-if(!m) return;
-if(Date.now()>=m.jusqu){purgerDonneesMasquees();return;}
-if(!uidConnecte) return;   // toujours déconnecté et pas expiré : on garde
-if(uidConnecte===m.uid) localStorage.removeItem(CLE_MASQUE);
-else purgerDonneesMasquees();
+const l=lireMasques();
+let change=false;
+Object.keys(l).forEach(u=>{
+if(uidConnecte&&u===uidConnecte){delete l[u];change=true;return;}   // ce compte est de retour : plus de compte à rebours
+// Délai dépassé : on efface seulement les données de CE compte (si la suppression n'est pas encore disponible, la note reste pour plus tard)
+if(Date.now()>=l[u]&&typeof effacerDonneesDeCompte==='function'){purgerCompteLocal(u);delete l[u];change=true;}
+});
+if(change) ecrireMasques(l);
 }catch(e){}
 }
 verifierMasque((lireSession()||{}).user_id);   // à l'ouverture de l'appli
-nettoyerComptesOublies();   // restes d'anciens comptes (avant le masquage) : effacés
+nettoyerComptesOublies();   // petits restes de comptes inconnus : effacés
 function nomComplet(){const s=lireSession();return (s&&s.nom)||'';}
 function mettreAJourSession(champs){
 const s=lireSession();
@@ -129,6 +153,7 @@ while(i<f.length&&c<chiffresAvant){if(/\d/.test(f[i])) c++;i++;}
 try{el.setSelectionRange(i,i);}catch(err){}
 }
 });
+let uidActifPage=(lireSession()||{}).user_id||null;   // compte actif dans cette ouverture de l'appli (jamais remis à zéro à la déconnexion)
 function sauverTokens(j){
 const anc=lireSession()||{};
 const meme=!j.user||anc.user_id===j.user.id;
@@ -143,7 +168,12 @@ telephone:meme?(anc.telephone||null):null,
 adresse:meme?(anc.adresse||null):null
 };
 enregistrerSession(s);
-verifierMasque(s.user_id);   // connexion ou renouvellement : retrouve, ou efface, les données masquées
+verifierMasque(s.user_id);   // connexion ou renouvellement : ce compte retrouve ses données gardées
+if(s.user_id){
+const autreCompte=!!uidActifPage&&uidActifPage!==s.user_id;
+uidActifPage=s.user_id;
+if(autreCompte){try{location.reload();}catch(e){}}   // un autre compte que celui de cette ouverture : on repart d'une page propre, rien de l'ancien compte en mémoire
+}
 return s;
 }
 function traduire(j){return String(j.msg||j.error_description||j.error||'Connexion impossible. Réessayez.');}

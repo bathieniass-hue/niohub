@@ -71,4 +71,19 @@ if(ouverture){const db=await ouverture.catch(()=>null);if(db) db.close();ouvertu
 indexedDB.deleteDatabase(NOM_BASE);
 }catch(e){}
 };
+// Copies des photos et vocaux d'UN seul compte (la clé commence par « numéroDeCompte| »)
+window.effacerMediasLocauxDe=async function(uid){
+try{
+if(!uid||uid==='anon') return;
+const db=await ouvrirBaseMedias();
+await new Promise(res=>{
+const t=db.transaction('medias','readwrite');
+const cur=t.objectStore('medias').openCursor(IDBKeyRange.bound(uid+'|',uid+'|\uffff'));
+cur.onsuccess=()=>{const c=cur.result;if(c){c.delete();c.continue();}};
+t.oncomplete=()=>res();
+t.onerror=()=>res();
+t.onabort=()=>res();
+});
+}catch(e){}
+};
 })();
