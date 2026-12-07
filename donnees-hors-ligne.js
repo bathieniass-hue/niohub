@@ -5,7 +5,7 @@
 (function(){
 const NOM_BASE='niohub_donnees';
 const MAX_ENTREES=250;
-const DELAI_LENT=6000;      // au-delà, on montre la copie gardée pendant que le serveur répond encore
+const DELAI_LENT=2500;      // au-delà de 2,5 s, on montre la copie gardée pendant que le serveur répond encore (avant : 6 s)
 const derniereSauvegarde={};
 let basePromesse=null;
 
@@ -82,6 +82,10 @@ if(fini) return;
 const c=await lire(cle).catch(()=>null);
 if(c&&!fini){fini=true;resolve(reponseDepuis(c));}
 },DELAI_LENT);
+// Coupure détectée par l'appli (connexion.js) : la copie du téléphone s'affiche tout de suite, sans attendre l'échec du réseau
+if(typeof window.connexionEnLigne==='function'&&!window.connexionEnLigne()){
+lire(cle).then(c=>{if(c&&!fini){fini=true;clearTimeout(minuteur);resolve(reponseDepuis(c));}}).catch(()=>{});
+}
 fetchOrigine(entree,options).then(rep=>{
 if(rep.ok) sauvegarder(cle,uid,rep.clone());
 if(!fini){fini=true;clearTimeout(minuteur);resolve(rep);}

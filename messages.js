@@ -180,8 +180,8 @@ return Array.from(map.values());
 }
 
 async function voirConversations(){
-const s=await sessionValide();
-if(!s||!s.user_id){bandeau('Connectez-vous dans Profil pour voir vos messages.');montrer('profil');return;}
+const s=lireSession();   // la session gardée sur le téléphone suffit pour afficher la liste : le réseau n'est utilisé qu'ensuite
+if(!s||!s.access_token||!s.user_id){bandeau('Connectez-vous dans Profil pour voir vos messages.');montrer('profil');return;}
 if(vueCourante!=='chat'&&vueCourante!=='conversations') origineListe=(vueCourante==='boutique')?'boutique':'accueil';
 const p=document.getElementById('conversations');
 annulerSelectionConv();
@@ -214,18 +214,27 @@ return true;
 }
 
 async function rafraichirListe(){
-const s=await sessionValide();
+const sl=lireSession();   // session gardée sur le téléphone : affichage immédiat, sans attendre le réseau
 const zone=document.getElementById('conv-corps');
-if(!s||!s.user_id||!zone) return;
+if(!sl||!sl.access_token||!sl.user_id||!zone) return;
+const sp=sessionValide();   // lancée tout de suite (renouvellement du jeton si besoin), attendue seulement pour la partie réseau
 let dessinee=false;
 try{
-// Local d'abord : la liste s'affiche tout de suite depuis le téléphone, le serveur complète ensuite (étape Local-First 3)
-const locales=await lireConversationsLocales(s.user_id);
+// Local d'abord : la liste s'affiche tout de suite depuis le téléphone, le serveur complète ensuite
+const locales=await lireConversationsLocales(sl.user_id);
 if(locales.length){
-if(!boutiquesCache.length) await Promise.race([chargerBoutiquesCache(),new Promise(r=>setTimeout(r,1500))]);   // pour avoir les noms des boutiques
-await Promise.race([chargerRestrictionsChat(s),new Promise(r=>setTimeout(r,1500))]);   // pour respecter « effacer la discussion »
-dessinee=dessinerListeConversations(s,locales);
+restrictionsLocales(sl.user_id);   // blocages et discussions effacées gardés sur le téléphone
+dessinee=dessinerListeConversations(sl,locales);
+// Noms des boutiques et restrictions à jour : en arrière-plan ; la liste se redessine seulement si quelque chose a changé
+sp.then(sv=>{
+if(!sv||!sv.user_id) return;
+return Promise.all([boutiquesCache.length?null:chargerBoutiquesCache(),chargerRestrictionsChat(sv)]);
+}).then(()=>{
+if(document.getElementById('conv-corps')&&vueCourante==='conversations'&&lignesListeConv) dessinerListeConversations(sl,lignesListeConv);
+}).catch(()=>{});
 }
+const s=await sp;
+if(!s||!s.user_id) return;
 if(!distants.length) await chargerProduits();
 const r=await Donnees.messages.toutes(s);
 if(!r.ok) throw new Error(r.status);
@@ -259,8 +268,8 @@ await ouvrirChat({produitId:produitOuvert.id,produitNom:produitOuvert.nom,vendeu
 }
 
 async function ouvrirChat(ctx,origine){
-const s=await sessionValide();
-if(!s||!s.user_id){bandeau('Connectez-vous dans Profil pour envoyer un message.');montrer('profil');return;}
+const s=lireSession();   // la session gardée sur le téléphone suffit pour afficher la discussion : le réseau n'est utilisé qu'ensuite
+if(!s||!s.access_token||!s.user_id){bandeau('Connectez-vous dans Profil pour envoyer un message.');montrer('profil');return;}
 annulerSelection();
 reponseChat=null;
 chatMoi=s.user_id;
@@ -270,9 +279,7 @@ chatMessages=[];
 chatLignes=[];
 chatSignature='';
 assurerTempsReel();
-if(ctx.vendeurId===s.user_id&&!contactsAcheteurs[ctx.acheteurId]) chargerContactsAcheteurs(s).then(()=>{if(chatCourant&&chatCourant.acheteurId===ctx.acheteurId) dessinerEnteteChat();});
-if(!boutiquesCache.length) await chargerBoutiquesCache();
-await Promise.race([chargerRestrictionsChat(s,true),new Promise(r=>setTimeout(r,1500))]);   // sans attendre trop longtemps si le réseau est lent
+restrictionsLocales(s.user_id);   // blocages et discussions effacées gardés sur le téléphone
 majEtatBlocageChat();
 dessinerEnteteChat();
 dessinerProduitChat();
@@ -283,6 +290,28 @@ document.getElementById('chat-erreur').textContent='';
 document.getElementById('chat-texte').value='';
 montrer('chat');
 ajusterChampChat();
+// Réseau en arrière-plan (contacts, boutiques, restrictions) : rien n'attend ici ; l'en-tête et les messages se mettent à jour à l'arrivée
+const discussion=chatCourant;
+const avantRestrictions=signatureRestrictions();
+(async()=>{
+try{
+const sv=await sessionValide();
+if(!sv||!sv.user_id) return;
+const taches=[chargerRestrictionsChat(sv,true)];
+if(ctx.vendeurId===sv.user_id&&!contactsAcheteurs[ctx.acheteurId]) taches.push(chargerContactsAcheteurs(sv));
+if(!boutiquesCache.length) taches.push(chargerBoutiquesCache());
+await Promise.all(taches);
+if(chatCourant!==discussion) return;
+majEtatBlocageChat();
+dessinerEnteteChat();
+dessinerProduitChat();
+if(signatureRestrictions()!==avantRestrictions&&chatLignes.length){   // une discussion effacée ailleurs : on retire ses anciens messages
+chatLignes=filtrerMessagesEfface(chatLignes);
+chatSignature='';
+recomposerChat(false);
+}
+}catch(e){}
+})();
 await chargerChat(true);
 clearInterval(chatTimer);
 chatTimer=setInterval(()=>{
@@ -335,15 +364,18 @@ dessinerFil(descendre);
 async function chargerChat(initial){
 const c=chatCourant;
 if(!c) return;
-const s=await sessionValide();
-if(!s||!s.user_id) return;
-chargerMasquesChat(s.user_id);   // messages supprimés « pour moi » sur ce téléphone
+const sl=lireSession();   // session gardée sur le téléphone : la discussion s'affiche sans attendre le réseau
+if(!sl||!sl.user_id) return;
+chargerMasquesChat(sl.user_id);   // messages supprimés « pour moi » sur ce téléphone
 if(initial){
-// Local d'abord : la discussion s'affiche tout de suite depuis le téléphone, le serveur complète ensuite (étape Local-First 3)
-const locales=filtrerMessagesEfface(await lireMessagesLocaux(s.user_id,c.acheteurId,c.vendeurId));
+// Local d'abord : la discussion s'affiche tout de suite depuis le téléphone, le serveur complète ensuite
+const locales=filtrerMessagesEfface(await lireMessagesLocaux(sl.user_id,c.acheteurId,c.vendeurId));
 if(c!==chatCourant) return;
 if(locales.length){chatLignes=locales;chatSignature='';recomposerChat(true);}
+else if(pendingPourChat().length) recomposerChat(true);   // messages écrits sans connexion, en attente d'envoi
 }
+const s=await sessionValide();
+if(!s||!s.user_id) return;
 try{
 // Après le premier chargement, on ne demande que les messages récents (plus rapide, moins de données)
 // Après le premier chargement : on relit les 40 derniers messages (nouveaux, lus, supprimés) et on les fusionne

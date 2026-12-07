@@ -110,7 +110,7 @@ if(typeof sauverAcks==='function') sauverAcks();
 // Petits morceaux rangés par numéro de compte : favoris (favoris.js), « déjà vu » des notifications (notifications.js),
 // messages supprimés pour moi (donnees-messages-locales.js), discussions épinglées (selection-conversations.js), messages épinglés (messages-epingles.js),
 // rattrapage des accusés (messages.js). On garde seulement ceux du compte connecté, des comptes gardés et de l'invité.
-const PREFIXES_PAR_COMPTE=['niohub_favoris_v2_','niohub_vu_v1_','niohub_masques_v1_','niohub_epingles_v1_','niohub_epingles_msg_v1_','niohub_media_signaux_v1_','niohub_rattrapage_acks_v1_'];
+const PREFIXES_PAR_COMPTE=['niohub_favoris_v2_','niohub_vu_v1_','niohub_masques_v1_','niohub_epingles_v1_','niohub_epingles_msg_v1_','niohub_media_signaux_v1_','niohub_rattrapage_acks_v1_','niohub_restrictions_v1_'];
 function effacerPetitsDonnees(uid){
 try{
 Object.keys(localStorage).forEach(k=>{
@@ -227,10 +227,15 @@ if(autreCompte){try{location.reload();}catch(e){}}   // un autre compte que celu
 return s;
 }
 function traduire(j){return String(j.msg||j.error_description||j.error||'Connexion impossible. Réessayez.');}
+let renouvellementSession=null;   // renouvellement du jeton en cours (partagé : un seul à la fois)
 async function sessionValide(){
 const s=lireSession();
 if(!s||!s.access_token) return null;
 if(s.expires_at-60>Date.now()/1000) return s;
+// Coupure détectée (connexion.js) : on garde la session telle quelle, sans attendre le réseau
+if(typeof reseauOk==='function'&&!reseauOk()) return s;
+if(!renouvellementSession){
+renouvellementSession=(async()=>{
 try{
 const r=await Donnees.auth.rafraichir(s.refresh_token);
 if(!r.ok){
@@ -240,7 +245,11 @@ return s;
 return sauverTokens(await r.json());
 }catch(e){
 return s;
+}finally{renouvellementSession=null;}
+})();
 }
+// Connexion lente : on n'attend pas plus de 5 s ; le renouvellement continue et enregistre le nouveau jeton dès qu'il arrive
+return Promise.race([renouvellementSession,new Promise(res=>setTimeout(()=>res(s),5000))]);
 }
 async function chargerProfil(s){
 try{

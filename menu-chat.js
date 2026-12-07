@@ -5,6 +5,7 @@
 let bloquesChat=new Set();      // personnes que j'ai bloquées (identifiants)
 let effaceesChat=new Map();     // « vendeur|acheteur » → date d'effacement de la discussion (texte ISO)
 let restrictionsChargees=0;     // heure du dernier chargement
+const CLE_RESTRICTIONS='niohub_restrictions_v1_';   // + numéro du compte : blocages et discussions effacées gardés sur ce téléphone (comme les autres petits morceaux par compte, voir compte.js)
 
 const MOTIFS_SIGNALEMENT=[
 {cle:'spam',libelle:'Spam ou publicité'},
@@ -21,15 +22,36 @@ chargerMasquesChat(s.user_id);
 if(!force&&Date.now()-restrictionsChargees<30000) return;
 try{
 const rep=await Promise.all([Donnees.contacts.blocages(s),Donnees.contacts.effacements(s)]);
-if(rep[0].ok) bloquesChat=new Set((await rep[0].json()).map(x=>String(x.bloque_id)));
+const garde=lireRestrictionsGardees(s.user_id);
+if(rep[0].ok){
+const l=(await rep[0].json()).map(x=>String(x.bloque_id));
+bloquesChat=new Set(l);
+garde.bloques=l;
+}
 if(rep[1].ok){
 const m=new Map();
 (await rep[1].json()).forEach(x=>m.set(x.vendeur_id+'|'+x.acheteur_id,x.efface_le));
 effaceesChat=m;
+garde.effacees=[...m.entries()];
 }
+ecrireRestrictionsGardees(s.user_id,garde);
 }catch(e){}
 restrictionsChargees=Date.now();
 }
+
+// Copie des blocages et effacements sur le téléphone : la discussion et la liste s'affichent tout de suite en respectant « effacer la discussion », sans attendre le réseau
+function lireRestrictionsGardees(uid){try{return JSON.parse(localStorage.getItem(CLE_RESTRICTIONS+uid)||'null')||{};}catch(e){return {};}}
+function ecrireRestrictionsGardees(uid,g){try{localStorage.setItem(CLE_RESTRICTIONS+uid,JSON.stringify(g));}catch(e){}}
+// À appeler avant de dessiner depuis le téléphone ; ne fait rien si les restrictions sont déjà en mémoire
+function restrictionsLocales(uid){
+if(!uid||bloquesChat.size||effaceesChat.size) return;
+chargerMasquesChat(uid);
+const g=lireRestrictionsGardees(uid);
+if(g.bloques) bloquesChat=new Set(g.bloques);
+if(g.effacees) effaceesChat=new Map(g.effacees);
+}
+// Sert à savoir si les restrictions venues du serveur ont changé quelque chose à l'écran
+function signatureRestrictions(){return JSON.stringify([[...bloquesChat].sort(),[...effaceesChat.entries()].sort()]);}
 
 function autreDeLaDiscussion(c,moi){
 return String(c.acheteurId)===String(moi)?c.vendeurId:c.acheteurId;

@@ -144,7 +144,21 @@ La purge des messages elle-même reste manuelle : purger_messages(p_max, true).
        pwa.js : l'ancien écouteur 'online' (rechargement) retiré, remplacé par celui d'app.js. ecran-catalogue.js : vueFinChargement = boucle seule, vueSqueletteGrille(n).
        Testé dans un faux navigateur avec les vrais fichiers (en ligne, coupure, retour, démarrage hors ligne avec et sans copie, suite bloquée) : tout conforme.
        Reste à tester sur téléphone. Si les blocs clairs (230 px) ne correspondent pas à la hauteur d'une vraie carte, ajuster .sk-carte dans style.css.
-     Étape 3 à faire : donnees-hors-ligne.js : DELAI_LENT=6000 à supprimer, la copie du téléphone s'affiche tout de suite puis le serveur met à jour (messages inclus).
+     Étape 3 FAIT, version w3p8c5h2n7, à tester (livraison cumulative des étapes 1 à 3) : la copie du téléphone passe avant le réseau.
+       messages.js : voirConversations, rafraichirListe, ouvrirChat et chargerChat partent de lireSession() (session gardée sur le téléphone, aucun réseau) et affichent
+       tout de suite la liste et la discussion depuis la base locale ; contacts, boutiques et restrictions se chargent EN ARRIÈRE-PLAN et redessinent seulement si
+       quelque chose a changé ; messages écrits sans connexion (file d'envoi) visibles même sans copie. Avant, ouvrirChat attendait chargerBoutiquesCache() sans limite
+       (la discussion ne s'affichait JAMAIS avec une connexion lente ; liste : 3 s ; jeton expiré : jamais).
+       menu-chat.js : blocages et discussions effacées gardés sur le téléphone (clé niohub_restrictions_v1_<compte>, ajoutée à PREFIXES_PAR_COMPTE de compte.js donc
+       purgée avec le compte) via restrictionsLocales(uid) ; les messages effacés ne réapparaissent donc jamais, même hors ligne.
+       compte.js : sessionValide() ne bloque plus : coupure détectée = session rendue tout de suite ; connexion lente = au plus 5 s d'attente, le renouvellement continue
+       en arrière-plan et enregistre le nouveau jeton à son arrivée ; un seul renouvellement à la fois (renouvellementSession).
+       donnees-hors-ligne.js : DELAI_LENT 6000 -> 2500 ms ; coupure détectée par connexion.js = copie du téléphone rendue immédiatement (le réseau continue en arrière-plan
+       pour mettre la copie à jour). Limite connue : si le serveur répond APRÈS que la copie a été montrée, les écrans autres que la liste des discussions et la
+       discussion ne se redessinent pas tout seuls (ils se mettent à jour à leur prochaine actualisation).
+       Testé dans un faux navigateur avec les vrais fichiers, avant/après : connexion lente = liste 25 ms et discussion 26 ms (avant : 3,2 s et jamais) ; jeton expiré +
+       connexion lente = 25 ms (avant : jamais) ; discussion effacée, contact bloqué, message en attente, renouvellement du jeton rapide / très lent / coupure : conformes.
+       Reste à tester sur téléphone, avec les étapes 1 et 2, en une seule fois (demande du développeur).
      Étape 4 à faire : actions « en ligne seulement » refusées dès le début (ajout de produit surtout) ; vocaux ET photos mis en attente
        (messages-photos.js ligne ~55 et messages-vocaux.js lignes ~43 et ~123 refusent aujourd'hui sans connexion) ; la file doit survivre à la fermeture de l'appli.
 
@@ -292,7 +306,7 @@ m'avoir détaillé ce qui change et comment le tester, une modification à la
 fois. Où on en est : chantier Local-First des messages, étapes 1 à 5 faites ;
 points a et b livrés ; étape 6a-2 (photos) testée et validée. 6b (vocaux) livrée en version r6t3w8n2d5, à tester (surtout lecture entre Android et iPhone). Avant 6b, il y avait eu de petits réglages (données du compte, puis affichage des listes achats/commandes : sélection par appui long, version r4w7j2e8x5 ; puis sélection et suppression de discussions dans Messages, version g6d2s9u4k7 ; puis épingler des discussions, version h3p8v5n2w6 ; puis épingler des messages, version k2n7w4v9c3) :
 A livré (données masquées 30 jours après déconnexion), B (favoris par compte) et C (petits caches) livrés, dernière version c8n3v6y1p9, à tester ; puis
-test d'expiration ; zone d'écriture du chat (micro / envoyer, photo dans le champ), version w5c8n3d7p4, à tester ; 6c (suppression des médias du serveur : 7 jours après « bien enregistré » par le destinataire, 30 jours au plus) est faite côté serveur et côté app (version q8f4z2b6t1, à tester) ; il reste son test réel de suppression, puis le reste de la liste de reprise.js. Chantier en cours : MODE HORS LIGNE en 4 étapes (voir reprise.js, bloc « MODE HORS LIGNE »), étapes 1 (détection + bandeau) et 2 (produits) livrées, version k5d2m8r6x1, à tester ; étapes 3 et 4 à faire, une à la fois. Les livraisons 6 et 7 (comptes gardés) et les épingles restent à tester. Le connecteur Supabase est connecté : tu peux appliquer
+test d'expiration ; zone d'écriture du chat (micro / envoyer, photo dans le champ), version w5c8n3d7p4, à tester ; 6c (suppression des médias du serveur : 7 jours après « bien enregistré » par le destinataire, 30 jours au plus) est faite côté serveur et côté app (version q8f4z2b6t1, à tester) ; il reste son test réel de suppression, puis le reste de la liste de reprise.js. Chantier en cours : MODE HORS LIGNE en 4 étapes (voir reprise.js, bloc « MODE HORS LIGNE »), étapes 1 (détection + bandeau), 2 (produits) et 3 (copie du téléphone d'abord) livrées, version w3p8c5h2n7, à tester ensemble ; étape 4 à faire. Les livraisons 6 et 7 (comptes gardés) et les épingles restent à tester. Le connecteur Supabase est connecté : tu peux appliquer
 le SQL toi-même, mais montre-le moi et attends mon « Oui ». Termine chaque étape par
 un prompt de reprise à jour. »
 =====================================================================
