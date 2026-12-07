@@ -1038,3 +1038,12 @@ body #chat .chat-identite .titre-ecran{flex:none}
 #chat.en-ligne .chat-statut{display:block}
 #chat.selection .chat-statut{display:none}
 body.sombre .chat-statut{color:#5BD98A}
+
+/* Paramètres : comptes gardés sur ce téléphone */
+.compte-garde{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff;border:1.5px solid #E6DECB;border-radius:14px;padding:10px 12px;margin-bottom:8px}
+.compte-garde-nom{display:flex;flex-direction:column;min-width:0;font-weight:bold;font-size:15px;overflow:hidden;text-overflow:ellipsis}
+.compte-garde-nom span{font-size:12px;font-weight:normal;color:#6B6254}
+.compte-garde-btn{flex:none;height:40px;padding:0 14px;border-radius:12px;border:1.5px solid #B3261E;background:transparent;color:#B3261E;font-weight:bold;font-family:inherit}
+body.sombre .compte-garde{background:#0F2418;border-color:#24472F;color:#EAF3EC}
+body.sombre .compte-garde-nom span{color:#9DB5A5}
+body.sombre .compte-garde-btn{border-color:#E57373;color:#E57373}

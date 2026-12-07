@@ -30,8 +30,21 @@ function dessinerParametres(){
 document.getElementById('parametres').innerHTML=vueParametres({
 theme:themeActuel(),
 statutVisible:(typeof lireSession==='function'&&lireSession()&&lireSession().access_token&&typeof statutVisibleActuel==='function')?statutVisibleActuel():null,
+comptes:typeof listeComptesGardes==='function'?listeComptesGardes():[],
+delai:(typeof joursGardes==='function')?joursGardes():30,
 notifications:typeof blocNotificationsReglage==='function'?blocNotificationsReglage():''
 });
+}
+
+// Bouton « Effacer » d'un compte gardé : confirmation, puis effacement de CE compte seulement (compte.js : effacerCompteGarde)
+async function demanderEffacerCompte(uid){
+const c=(typeof listeComptesGardes==='function'?listeComptesGardes():[]).find(x=>x.uid===uid);
+if(!c) return;
+const ok=await confirmer('Les messages, photos et vocaux de « '+c.nom+' » gardés sur ce téléphone seront supprimés. Ceux qui ne sont plus sur le serveur seront perdus définitivement.',{titre:'Effacer les données de ce compte ?',ok:'Effacer',danger:true});
+if(!ok) return;
+const fait=await effacerCompteGarde(uid);
+dessinerParametres();
+bandeau(fait?'Données de « '+c.nom+' » effacées de ce téléphone.':'Effacement impossible pour le moment.',fait?'succes':'erreur');
 }
 
 function voirParametres(){

@@ -115,6 +115,11 @@ La purge des messages elle-même reste manuelle : purger_messages(p_max, true).
      niohub_medias (uid|chemin), petites données par préfixe ; « Mes produits » = catalogue public filtré par user_id du compte connecté (app.js, mesProduitsListe).
      Testé en simulation : liste des comptes, expiration d'un seul compte, migration, effacement par compte dans les trois bases (fausse IndexedDB). Reste à tester sur téléphone.
      Pour tester l'expiration : mettre NIOHUB_MASQUE_JOURS=0.003 dans config.js (environ 4 minutes), puis remettre 30.
+     Livraison 7 FAIT, version r8c3w6k1d4, à tester : bouton « Effacer » des COMPTES GARDÉS dans Paramètres (section « Comptes gardés sur ce téléphone », cachée s'il n'y
+     en a pas). compte.js : noms des comptes notés à la déconnexion (niohub_noms_comptes_v1 : nom, e-mail ; sans nom, e-mail masqué c***@domaine), listeComptesGardes()
+     (hors compte connecté, avec jours restants), effacerCompteGarde(uid) (refuse le compte connecté, appelle purgerCompteLocal qui renvoie maintenant une promesse),
+     nettoyage des noms inconnus. parametres.js : demanderEffacerCompte (confirmation « perdus définitivement » car le serveur ne garde plus les messages déjà
+     confirmés par ce téléphone ; puis bandeau). ecran-parametres.js + style.css (.compte-garde…) + action effacerCompte dans ecran-liaisons.js. Testé en simulation.
      À FAIRE par le développeur : mentionner le temps passé dans conditions.html (à sa décision).
 
   Zone d'écriture du chat (demande du développeur) : FAIT, version w5c8n3d7p4, à tester. Champ vide : le bouton rond de droite

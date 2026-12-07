@@ -6,6 +6,7 @@ function oublierSession(){
 if(typeof retirerPushAuDepart==='function') retirerPushAuDepart();
 // Les données du compte (messages, photos, copies hors ligne) ne sont pas effacées : elles restent gardées sur ce téléphone
 // pendant NIOHUB_MASQUE_JOURS jours, même si un autre compte se connecte (voir masquerDonnees plus bas).
+memoriserNomCompte(lireSession());
 masquerDonnees((lireSession()||{}).user_id);
 localStorage.removeItem(CLE_SESSION);
 try{
@@ -41,6 +42,40 @@ localStorage.removeItem(CLE_MASQUE);
 }
 }catch(e){}
 return l;
+}
+// Nom affiché dans Paramètres pour reconnaître un compte gardé (noté à la déconnexion : le numéro de compte seul ne dit rien à la personne)
+const CLE_NOMS_COMPTES='niohub_noms_comptes_v1';   // { numéroDeCompte: { nom, email } }
+function lireNomsComptes(){
+try{const x=JSON.parse(localStorage.getItem(CLE_NOMS_COMPTES)||'null');return (x&&typeof x==='object'&&!Array.isArray(x))?x:{};}catch(e){return {};}
+}
+function ecrireNomsComptes(n){try{localStorage.setItem(CLE_NOMS_COMPTES,JSON.stringify(n));}catch(e){}}
+function memoriserNomCompte(s){
+try{
+if(!s||!s.user_id) return;
+const n=lireNomsComptes();
+n[s.user_id]={nom:String(s.nom||'').slice(0,80),email:String(s.email||'').slice(0,120)};
+ecrireNomsComptes(n);
+}catch(e){}
+}
+function retirerNomCompte(uid){
+try{const n=lireNomsComptes();if(n[uid]!==undefined){delete n[uid];ecrireNomsComptes(n);}}catch(e){}
+}
+function emailMasque(e){
+const m=String(e||'').match(/^(.)[^@]*(@.+)$/);
+return m?m[1]+'***'+m[2]:'';
+}
+// Comptes gardés (hors compte connecté) : [{ uid, nom, jours }] — le plus récent d'abord. Sert à l'écran Paramètres.
+function listeComptesGardes(){
+try{
+const l=lireMasques();
+const n=lireNomsComptes();
+const sc=lireSession();
+const connecte=sc&&sc.user_id;
+return Object.keys(l).filter(u=>u!==connecte).sort((a,b)=>l[b]-l[a]).map(u=>{
+const info=n[u]||{};
+return {uid:u,nom:(info.nom&&info.nom.trim())||emailMasque(info.email)||'Compte sans nom',jours:Math.max(1,Math.ceil((l[u]-Date.now())/86400000))};
+});
+}catch(e){return [];}
 }
 function masquerDonnees(uid){
 if(!uid) return;   // pas de compte connecté (ex. deuxième appel) : on garde les notes existantes
@@ -86,6 +121,7 @@ PREFIXES_PAR_COMPTE.forEach(p=>{if(k===p+uid) localStorage.removeItem(k);});
 function nettoyerComptesOublies(){
 try{
 const garder=comptesGardes();
+try{const nn=lireNomsComptes();let ch=false;Object.keys(nn).forEach(u=>{if(!garder.has(u)){delete nn[u];ch=true;}});if(ch) ecrireNomsComptes(nn);}catch(e){}
 Object.keys(localStorage).forEach(k=>{
 PREFIXES_PAR_COMPTE.forEach(p=>{
 if(k.indexOf(p)===0&&!garder.has(k.slice(p.length))) localStorage.removeItem(k);
@@ -95,14 +131,28 @@ if(k.indexOf(p)===0&&!garder.has(k.slice(p.length))) localStorage.removeItem(k);
 }
 // Efface TOUT ce qu'un seul compte a laissé sur ce téléphone (les autres comptes ne sont pas touchés)
 function purgerCompteLocal(uid){
-if(!uid||uid==='anon') return;
-try{effacerPetitsDonnees(uid);retirerAccusesDuCompte(uid);}catch(e){}
+if(!uid||uid==='anon') return Promise.resolve();
+try{effacerPetitsDonnees(uid);retirerAccusesDuCompte(uid);retirerNomCompte(uid);}catch(e){}
 try{
 if(typeof effacerDonneesDeCompte==='function'){   // messages, photos, vocaux et copies hors ligne de ce compte (donnees-messages-locales.js)
 const p=effacerDonneesDeCompte(uid);
-if(p&&typeof p.catch==='function') p.catch(()=>{});
+if(p&&typeof p.then==='function') return p.then(()=>{},()=>{});
 }
 }catch(e){}
+return Promise.resolve();
+}
+// Bouton « Effacer » de Paramètres : efface les données d'UN compte gardé (jamais celles du compte connecté). Renvoie true si c'est fait.
+async function effacerCompteGarde(uid){
+try{
+const sc=lireSession();
+if(!uid||uid==='anon'||(sc&&sc.user_id===uid)) return false;
+if(typeof effacerDonneesDeCompte!=='function') return false;
+await purgerCompteLocal(uid);
+const l=lireMasques();
+delete l[uid];
+ecrireMasques(l);
+return true;
+}catch(e){return false;}
 }
 function verifierMasque(uidConnecte){
 try{
