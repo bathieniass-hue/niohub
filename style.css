@@ -1047,3 +1047,13 @@ body.sombre .chat-statut{color:#5BD98A}
 body.sombre .compte-garde{background:#0F2418;border-color:#24472F;color:#EAF3EC}
 body.sombre .compte-garde-nom span{color:#9DB5A5}
 body.sombre .compte-garde-btn{border-color:#E57373;color:#E57373}
+
+/* Bandeau de connexion (connexion.js, ecran-connexion.js) : wifi barré rouge « Vous êtes hors ligne », puis wifi vert « Connexion rétablie » */
+#bandeau-connexion{position:fixed;top:0;left:0;right:0;width:100%;max-width:430px;margin:0 auto;box-sizing:border-box;z-index:900;display:flex;align-items:center;justify-content:center;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 7px) 14px 7px;background:#fff;color:#1E1A14;border-bottom:1px solid #E6DECB;box-shadow:0 3px 10px rgba(30,26,20,.12);font:600 13px/1.2 sans-serif;transform:translateY(-110%);transition:transform .25s ease;pointer-events:none}
+#bandeau-connexion.ouvert{transform:translateY(0)}
+#bandeau-connexion svg{flex:none;display:block}
+#bandeau-connexion.cx-hors svg{color:#D93B2B}
+#bandeau-connexion.cx-ok svg{color:#0E6B47}
+body.sombre #bandeau-connexion{background:#0F2418;color:#EAF3EC;border-bottom-color:#24472F;box-shadow:0 3px 10px rgba(0,0,0,.5)}
+body.sombre #bandeau-connexion.cx-hors svg{color:#F0584A}
+body.sombre #bandeau-connexion.cx-ok svg{color:#3BBF4B}
