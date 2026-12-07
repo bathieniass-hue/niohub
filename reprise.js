@@ -135,8 +135,15 @@ La purge des messages elle-même reste manuelle : purger_messages(p_max, true).
      « Connexion rétablie » 2,5 s et fermeture. Autres fichiers : connexionEnLigne(), verifierConnexion() et l'événement window « niohub-connexion »
      (detail.enLigne). L'ancien message « connexion lente » (app.js, fin de liste) et l'attente de 6 s de donnees-hors-ligne.js existent encore (étapes 2 et 3).
      Testé en simulation (coupure, Wi-Fi sans internet, mode avion, réseau qui ne répond pas, appli cachée). Reste à tester sur téléphone, clair et sombre.
-     Étape 2 à faire : app.js : retirer le message « connexion lente » (vueFinListe) et chargementLent ; garder la boucle ; produits déjà chargés conservés ;
-       rechargement tout seul au retour de la connexion (événement niohub-connexion) ; quelques blocs très clairs au début puis produits un à un sans gêner le défilement.
+     Étape 2 FAIT, version k5d2m8r6x1, à tester (livraison cumulative avec l'étape 1) : produits. app.js : plus aucun message « connexion lente » / « hors ligne » ;
+       seule la boucle (.roue, sans texte) tourne en fin de liste tant qu'il reste des produits à charger (hors ligne, connexion lente, suite du catalogue en cours) ;
+       la liste ne rétrécit plus hors ligne (au moins les produits déjà affichés restent, minimum PRODUITS_HORS_LIGNE=12) ; produits révélés UN par UN toutes les 60 ms
+       (DELAI_REVELATION) avec 4 blocs très clairs (NB_BLOCS_ATTENTE, .sk-carte) qui tiennent la place des suivants ; reseauOk() remplace navigator.onLine dans la liste ;
+       au retour de la vraie connexion (événement niohub-connexion) : premier chargement refait s'il avait échoué, sinon la suite reprend là où elle s'était arrêtée
+       (verifierSentinelle) ; sans connexion ni copie : blocs clairs + boucle ; connexion présente mais serveur en panne : message « Impossible de charger… ».
+       pwa.js : l'ancien écouteur 'online' (rechargement) retiré, remplacé par celui d'app.js. ecran-catalogue.js : vueFinChargement = boucle seule, vueSqueletteGrille(n).
+       Testé dans un faux navigateur avec les vrais fichiers (en ligne, coupure, retour, démarrage hors ligne avec et sans copie, suite bloquée) : tout conforme.
+       Reste à tester sur téléphone. Si les blocs clairs (230 px) ne correspondent pas à la hauteur d'une vraie carte, ajuster .sk-carte dans style.css.
      Étape 3 à faire : donnees-hors-ligne.js : DELAI_LENT=6000 à supprimer, la copie du téléphone s'affiche tout de suite puis le serveur met à jour (messages inclus).
      Étape 4 à faire : actions « en ligne seulement » refusées dès le début (ajout de produit surtout) ; vocaux ET photos mis en attente
        (messages-photos.js ligne ~55 et messages-vocaux.js lignes ~43 et ~123 refusent aujourd'hui sans connexion) ; la file doit survivre à la fermeture de l'appli.
@@ -285,7 +292,7 @@ m'avoir détaillé ce qui change et comment le tester, une modification à la
 fois. Où on en est : chantier Local-First des messages, étapes 1 à 5 faites ;
 points a et b livrés ; étape 6a-2 (photos) testée et validée. 6b (vocaux) livrée en version r6t3w8n2d5, à tester (surtout lecture entre Android et iPhone). Avant 6b, il y avait eu de petits réglages (données du compte, puis affichage des listes achats/commandes : sélection par appui long, version r4w7j2e8x5 ; puis sélection et suppression de discussions dans Messages, version g6d2s9u4k7 ; puis épingler des discussions, version h3p8v5n2w6 ; puis épingler des messages, version k2n7w4v9c3) :
 A livré (données masquées 30 jours après déconnexion), B (favoris par compte) et C (petits caches) livrés, dernière version c8n3v6y1p9, à tester ; puis
-test d'expiration ; zone d'écriture du chat (micro / envoyer, photo dans le champ), version w5c8n3d7p4, à tester ; 6c (suppression des médias du serveur : 7 jours après « bien enregistré » par le destinataire, 30 jours au plus) est faite côté serveur et côté app (version q8f4z2b6t1, à tester) ; il reste son test réel de suppression, puis le reste de la liste de reprise.js. Chantier en cours : MODE HORS LIGNE en 4 étapes (voir reprise.js, bloc « MODE HORS LIGNE »), étape 1 (détection + bandeau) livrée en version b7n4x2q8f5, à tester ; étapes 2, 3 et 4 à faire, une à la fois. Les livraisons 6 et 7 (comptes gardés) et les épingles restent à tester. Le connecteur Supabase est connecté : tu peux appliquer
+test d'expiration ; zone d'écriture du chat (micro / envoyer, photo dans le champ), version w5c8n3d7p4, à tester ; 6c (suppression des médias du serveur : 7 jours après « bien enregistré » par le destinataire, 30 jours au plus) est faite côté serveur et côté app (version q8f4z2b6t1, à tester) ; il reste son test réel de suppression, puis le reste de la liste de reprise.js. Chantier en cours : MODE HORS LIGNE en 4 étapes (voir reprise.js, bloc « MODE HORS LIGNE »), étapes 1 (détection + bandeau) et 2 (produits) livrées, version k5d2m8r6x1, à tester ; étapes 3 et 4 à faire, une à la fois. Les livraisons 6 et 7 (comptes gardés) et les épingles restent à tester. Le connecteur Supabase est connecté : tu peux appliquer
 le SQL toi-même, mais montre-le moi et attends mon « Oui ». Termine chaque étape par
 un prompt de reprise à jour. »
 =====================================================================

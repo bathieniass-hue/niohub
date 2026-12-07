@@ -48,10 +48,7 @@ if(document.visibilityState==='hidden'){masqueLe=Date.now();return;}
 verifierMiseAJour();
 if(masqueLe&&Date.now()-masqueLe>DELAI_RETOUR&&typeof chargerProduits==='function'&&!ecranAvecSaisie()) chargerProduits();
 });
-// Connexion revenue après un échec de chargement : on réessaie tout seul
-window.addEventListener('online',()=>{
-if(typeof chargementEchoue!=='undefined'&&chargementEchoue&&typeof chargerProduits==='function') chargerProduits();
-});
+// Connexion revenue après un échec de chargement : app.js réessaie tout seul (événement « niohub-connexion », voir connexion.js)
 
 // ---------- Actualisation automatique : plus besoin de glisser vers le bas ----------
 // Les produits, boutiques et notes se mettent à jour tout seuls. L'écran n'est redessiné que si quelque chose a changé.

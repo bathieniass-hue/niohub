@@ -30,11 +30,13 @@ return `<div class="titre-section">Boutiques</div><div class="liste" style="marg
 function vueFinListe(texte){
 return '<div class="fin-liste">'+esc(texte)+'</div>';
 }
+// Boucle qui tourne, sans texte
 function vueFinChargement(){
-return '<div class="fin-liste"><span class="roue"></span>Chargement des produits…</div>';
+return '<div class="fin-liste"><span class="roue" role="status" aria-label="Chargement"></span></div>';
 }
-function vueSqueletteGrille(){
-return Array(6).fill('<div class="sk-carte"></div>').join('');
+// Blocs très clairs qui tiennent la place des produits : n blocs (6 par défaut)
+function vueSqueletteGrille(n){
+return Array(n===undefined?6:n).fill('<div class="sk-carte"></div>').join('');
 }
 function vueMessageVide(texte){
 return '<div class="vide">'+esc(texte)+'</div>';

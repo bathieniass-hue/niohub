@@ -23,6 +23,10 @@ let chargementEchoue=false;
 let chargementEnCours=true;
 let chargementLent=false;
 const PRODUITS_HORS_LIGNE=12;
+const DELAI_REVELATION=60;   // les produits apparaissent un par un, toutes les 60 ms
+const NB_BLOCS_ATTENTE=4;    // blocs très clairs qui tiennent la place des produits pas encore affichés
+// Connexion réelle (connexion.js) ; sans ce fichier, ce que dit le téléphone
+function reseauOk(){return typeof connexionEnLigne==='function'?connexionEnLigne():navigator.onLine;}
 
 // ---------- Ordre de chargement : l'accueil d'abord, le reste ensuite ----------
 let accueilPret=false;
@@ -441,26 +445,29 @@ const trouvees=q?boutiquesCache.filter(b=>String(b.nom||'').toLowerCase().includ
 bloc.innerHTML=vueBoutiquesTrouvees(trouvees.map(b=>({userId:b.user_id,fond:fondImage(b.logo,'#F2B233').replace('no-repeat','').trim(),nom:b.nom,adresse:b.adresse||''})));
 const liste=tous().map((p,i)=>({p,i})).filter(x=>(!q||x.p.nom.toLowerCase().includes(q))&&(!categorieActive||(x.p.categorie||'Autres')===categorieActive)&&(!rechercheActive||produitPasseFiltres(x.p)));
 if(rechercheActive) trierResultats(liste);
-const horsLigne=!navigator.onLine||chargementEchoue;
+const horsLigne=!reseauOk()||chargementEchoue;
 const cleFiltre=q+'|'+(categorieActive||'')+(rechercheActive?'|'+cleFiltresRecherche():'');
 if(cleFiltre!==derniereCleFiltre){derniereCleFiltre=cleFiltre;nbAffiches=2;plafondAffichage=20;}
 listeCourante=null;
-if((q||categorieActive)&&!finCatalogue&&navigator.onLine) chargerRechercheServeur(q,categorieActive);
+if((q||categorieActive)&&!finCatalogue&&reseauOk()) chargerRechercheServeur(q,categorieActive);
 if(liste.length){
-const quelques=(horsLigne&&!q&&!categorieActive)?liste.slice(0,PRODUITS_HORS_LIGNE):liste;
+// Sans connexion la liste ne rétrécit jamais : tout ce qui était déjà affiché reste, au moins PRODUITS_HORS_LIGNE produits
+const quelques=(horsLigne&&!q&&!categorieActive)?liste.slice(0,Math.max(PRODUITS_HORS_LIGNE,nbAffiches)):liste;
 listeCourante=quelques;
 const affiche=quelques.slice(0,nbAffiches);
 let fin='';
-if(horsLigne) fin=vueFinListe(navigator.onLine?'La connexion est lente. Les autres produits arriveront dès qu\'elle reviendra.':'Vous êtes hors ligne. Reconnectez-vous pour voir tous les produits.');
-else if(chargementLent) fin=vueFinChargement();
-grille.innerHTML=affiche.map(x=>carteProduitHTML(x.p,x.i)).join('')+fin;
+// Plus aucun message : seulement la boucle qui tourne, tant qu'il reste des produits à charger (connexion lente ou absente)
+if((horsLigne&&(!finCatalogue||quelques.length<liste.length))||chargementLent) fin=vueFinChargement();
+const attente=Math.min(NB_BLOCS_ATTENTE,Math.max(0,Math.min(plafondAffichage,quelques.length)-affiche.length));
+grille.innerHTML=affiche.map(x=>carteProduitHTML(x.p,x.i)).join('')+(attente?vueSqueletteGrille(attente):'')+fin;
 if(affiche.length<Math.min(plafondAffichage,quelques.length)) demarrerRevelation();
 }else if(chargementEnCours&&!q&&!categorieActive){
 grille.innerHTML=vueSqueletteGrille();
 }else if(q||(rechercheActive&&filtresRechercheActifs())){
 grille.innerHTML=vueMessageVide(q?'Aucun produit trouvé pour « '+q+' »':'Aucun produit ne correspond à ces filtres');
 }else if(chargementEchoue&&!distants.length){
-grille.innerHTML=vueMessageVide('Impossible de charger les produits. Vérifiez votre connexion et rouvrez l\'application.');
+// Sans connexion : blocs clairs et boucle, le chargement reprend tout seul au retour du réseau. Connexion présente mais serveur en panne : message
+grille.innerHTML=reseauOk()?vueMessageVide('Impossible de charger les produits. Vérifiez votre connexion et rouvrez l\'application.'):vueSqueletteGrille()+vueFinChargement();
 }else if(categorieActive){
 grille.innerHTML=vueMessageVide('Aucun produit dans la catégorie « '+categorieActive+' »');
 }else{
@@ -474,18 +481,31 @@ const grille=zoneGrille();
 if(!grille||!listeCourante) return false;
 const maxi=Math.min(plafondAffichage,listeCourante.length);
 if(nbAffiches>=maxi) return false;
-const debut=nbAffiches;
-nbAffiches=Math.min(nbAffiches+2,maxi);
-const html=listeCourante.slice(debut,nbAffiches).map(x=>carteProduitHTML(x.p,x.i)).join('');
+const x=listeCourante[nbAffiches];
+nbAffiches++;
+const html=carteProduitHTML(x.p,x.i);
+// Le produit prend la place du premier bloc d'attente ; sinon il se pose avant la boucle de fin
+const place=grille.querySelector('.sk-carte');
 const fin=grille.querySelector('.fin-liste');
-if(fin) fin.insertAdjacentHTML('beforebegin',html); else grille.insertAdjacentHTML('beforeend',html);
+if(place) place.insertAdjacentHTML('beforebegin',html);
+else if(fin) fin.insertAdjacentHTML('beforebegin',html);
+else grille.insertAdjacentHTML('beforeend',html);
+// Les blocs d'attente suivent : jamais plus que ce qu'il reste à montrer
+const voulus=Math.min(NB_BLOCS_ATTENTE,maxi-nbAffiches);
+let blocs=grille.querySelectorAll('.sk-carte');
+for(let k=blocs.length;k>voulus;k--) blocs[k-1].remove();
+blocs=grille.querySelectorAll('.sk-carte');
+for(let k=blocs.length;k<voulus;k++){
+const f=grille.querySelector('.fin-liste');
+if(f) f.insertAdjacentHTML('beforebegin',vueSqueletteGrille(1)); else grille.insertAdjacentHTML('beforeend',vueSqueletteGrille(1));
+}
 return true;
 }
 function demarrerRevelation(){
 clearInterval(minuteurRevelation);
 minuteurRevelation=setInterval(()=>{
 if(!revelerSuite()){clearInterval(minuteurRevelation);verifierSentinelle();}
-},110);
+},DELAI_REVELATION);
 }
 async function produitsSuivants(){
 if(vueCourante!==(rechercheActive?'recherche':'accueil')||!listeCourante) return;
@@ -493,9 +513,19 @@ const maxi=Math.min(plafondAffichage,listeCourante.length);
 if(nbAffiches<maxi){demarrerRevelation();return;}
 // tout ce qui était prévu est affiché : on en prévoit 20 de plus
 if(listeCourante.length>plafondAffichage){plafondAffichage+=20;demarrerRevelation();return;}
-if(finCatalogue||!navigator.onLine) return;
+if(finCatalogue||!reseauOk()) return;
+boucleDeFin(true);                 // la boucle tourne pendant que la suite arrive (et reste si la connexion est faible)
 await chargerPlusDuServeur();
+if(finCatalogue) boucleDeFin(false); // tout est chargé : plus de boucle
 if(listeCourante&&listeCourante.length>plafondAffichage){plafondAffichage+=20;demarrerRevelation();}
+}
+// Boucle de fin de liste, posée ou retirée sans redessiner les produits
+function boucleDeFin(afficher){
+const g=zoneGrille();
+if(!g) return;
+const f=g.querySelector('.fin-liste');
+if(afficher&&!f) g.insertAdjacentHTML('beforeend',vueFinChargement());
+if(!afficher&&f) f.remove();
 }
 function verifierSentinelle(){
 const s=document.getElementById(rechercheActive?'sentinelle-rch':'sentinelle');
@@ -570,9 +600,14 @@ if(typeof validerRecherche==='function') validerRecherche();
 afficherGrille();
 }
 
-// Le bandeau « hors ligne / connexion lente » n'existe plus : l'état est montré à la fin de la liste des produits.
-window.addEventListener('online',afficherGrille);
-window.addEventListener('offline',afficherGrille);
+// Connexion réelle perdue ou revenue (connexion.js) : la liste reste à sa place, seule la boucle de fin change.
+// Au retour : on reprend là où on s'était arrêté (premier chargement refait s'il avait échoué, puis suite de la liste).
+window.addEventListener('niohub-connexion',function(e){
+const ok=!!(e.detail&&e.detail.enLigne);
+if(ok&&chargementEchoue){chargerProduits().then(function(){setTimeout(verifierSentinelle,300);});return;}
+afficherGrille();
+if(ok) setTimeout(verifierSentinelle,300);
+});
 
 function ouvrir(i){
 const p=tous()[i];
