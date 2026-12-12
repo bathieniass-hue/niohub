@@ -1057,3 +1057,8 @@ body.sombre .compte-garde-btn{border-color:#E57373;color:#E57373}
 body.sombre #bandeau-connexion{background:#0F2418;color:#EAF3EC;border-bottom-color:#24472F;box-shadow:0 3px 10px rgba(0,0,0,.5)}
 body.sombre #bandeau-connexion.cx-hors svg{color:#F0584A}
 body.sombre #bandeau-connexion.cx-ok svg{color:#3BBF4B}
+
+/* Micro du chat : appui long pour enregistrer (relâcher = envoyer, glisser à gauche = annuler, glisser en haut = verrouiller) */
+#chat .chat-micro{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#chat.enregistre.maintien .chat-micro{display:flex;transform:scale(1.3);box-shadow:0 0 0 8px rgba(37,211,102,.28);transition:transform .15s ease}
+#chat.enregistre.maintien .vocal-annuler,#chat.enregistre.maintien .vocal-envoyer{display:none}
