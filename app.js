@@ -693,6 +693,8 @@ else{ap.textContent="+ Choisir une photo";ap.style.background="#fff";}
 }
 
 async function voirAjout(origine){
+// Hors ligne : on refuse tout de suite, avant même de demander la session (publier a besoin du serveur)
+if(!reseauOk()){bandeau('Connexion requise pour ajouter un produit. Réessayez quand le réseau est revenu.','erreur');return;}
 const s=await sessionValide();
 if(!s||!s.user_id){bandeau('Connectez-vous dans Profil pour publier un produit.');montrer('profil');return;}
 origineAjout=origine||'accueil';
