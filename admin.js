@@ -131,7 +131,7 @@ end $$;
 revoke all on function public.enregistrer_appareil_info(text,text,text,text) from public, anon;
 grant execute on function public.enregistrer_appareil_info(text,text,text,text) to authenticated;
 
--- 6) Présence « en ligne » (voir reprise.js pour le détail)
+-- 6) Présence « en ligne »
 create table if not exists public.presence_utilisateurs (
   user_id uuid primary key references auth.users(id) on delete cascade,
   vu_app timestamptz not null default now(),
@@ -158,7 +158,7 @@ revoke all on public.presence_jours from anon, authenticated;
 grant select on public.presence_jours to authenticated;
 drop policy if exists \"admin lit presence_jours\" on public.presence_jours;
 create policy \"admin lit presence_jours\" on public.presence_jours for select to authenticated using (public.est_admin());
--- Les fonctions signaler_presence, signaler_hors_ligne, definir_statut_visible et statut_en_ligne sont décrites dans reprise.js.`;
+-- Les fonctions concernées : signaler_presence, signaler_hors_ligne, definir_statut_visible et statut_en_ligne.`;
 }
 function ecranConfig(s){
 const sql=sqlConfig(s&&s.email);
