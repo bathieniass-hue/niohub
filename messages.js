@@ -714,7 +714,7 @@ if(etat==='refus'){
 fileMessages.shift();
 sauverFile();
 if(typeof oublierMediaEnAttente==='function') oublierMediaEnAttente(q,s);
-bandeau('Un message vocal n’a pas pu être envoyé.','erreur');
+bandeau(q.media_type==='photo'?'Une photo n’a pas pu être envoyée.':'Un message vocal n’a pas pu être envoyé.','erreur');
 if(chatCourant) recomposerChat(false);
 continue;
 }

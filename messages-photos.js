@@ -52,8 +52,14 @@ const c=chatCourant;
 if(erreur) erreur.textContent='';
 if(contactBloque()){if(erreur) erreur.textContent='Vous avez bloqué ce contact. Débloquez-le pour lui écrire.';return;}
 if(!c.produitId){if(erreur) erreur.textContent='Cette discussion est trop ancienne pour recevoir une réponse ici. Utilisez les boutons Appel ou WhatsApp en haut.';return;}
-if(!navigator.onLine){if(erreur) erreur.textContent='Pas de connexion : réessayez quand le réseau est revenu pour envoyer une photo.';return;}
 if(!/^image\//.test(fichier.type||'')){if(erreur) erreur.textContent='Ce fichier n’est pas une image.';return;}
+if(!reseauOk()){   // pas de connexion : la photo est gardée sur le téléphone et part au retour du réseau (étape 4.3)
+envoiPhotoEnCours=true;
+marquerEnvoiPhoto(true);
+try{await mettrePhotoEnAttente(c,fichier);}
+finally{envoiPhotoEnCours=false;marquerEnvoiPhoto(false);}
+return;
+}
 envoiPhotoEnCours=true;
 marquerEnvoiPhoto(true);
 let chemin=null,fichierParti=false,insertionTentee=false;
@@ -201,6 +207,7 @@ window.addEventListener('online',()=>{envoyerSignauxMedias();});
 
 // Après chaque dessin du fil : on charge les photos qui manquent
 async function chargerPhotosFil(){
+if(typeof chargerAttentesLocales==='function') await chargerAttentesLocales();   // les photos en attente sont relues depuis la copie du téléphone
 appliquerUrlsPhotos();
 const manquantes=Array.from(new Set(Array.from(document.querySelectorAll('#chat-fil img[data-media]')).filter(i=>!i.getAttribute('src')).map(i=>i.getAttribute('data-media'))));
 if(!manquantes.length) return;
@@ -247,7 +254,7 @@ if(uid) await supprimerMediasLocaux(uid,liste);
 // ---------- agrandir ----------
 function voirPhotoChat(mid){
 if(selectionChat.size||ignorerClicChat) return;   // en sélection, un toucher choisit le message
-const m=chatLignes.find(x=>String(x.id)===String(mid));
+const m=chatLignes.find(x=>String(x.id)===String(mid))||pendingPourChat().find(x=>x.id==='attente-'+String(mid));   // une photo encore en attente d'envoi peut aussi être agrandie
 if(!m||!m.media_chemin) return;
 const u=urlsPhotos.get(m.media_chemin);
 if(!u){bandeau('La photo se charge, patientez un instant.');return;}
@@ -261,3 +268,25 @@ if(v) v.remove();
 document.removeEventListener('keydown',toucheVisionneuse);
 }
 function toucheVisionneuse(e){if(e.key==='Escape') fermerPhotoChat();}
+
+// ---------- photos en attente d'envoi (étape 4.3 du mode hors ligne) ----------
+// Même principe que les vocaux (messages-vocaux.js) : la photo réduite est gardée dans niohub_medias sous son chemin final,
+// une ligne est ajoutée à fileMessages, et viderFile() (messages.js) envoie le fichier puis le message au retour du réseau.
+async function mettrePhotoEnAttente(c,fichier){
+const session=lireSession()||{};
+const uid=chatMoi||session.user_id;
+if(!uid){bandeau('Connectez-vous dans Profil pour envoyer une photo.');montrer('profil');return;}
+let blob=null;
+try{blob=await preparerPhoto(fichier);}catch(e){blob=null;}
+if(!blob){bandeau('Cette photo est illisible ou trop lourde.','erreur');return;}
+const cle=Date.now()+'-'+Math.random().toString(36).slice(2,7);
+const chemin=c.vendeurId+'/'+c.acheteurId+'/'+cle+'.jpg';
+if(!(await ecrireMediaLocal(uid,chemin,blob))){bandeau('Ce téléphone n’a pas pu garder la photo : réessayez.','erreur');return;}   // rien n'est mis en file si la copie n'est pas sûre
+urlsPhotos.set(chemin,URL.createObjectURL(blob));
+fileMessages.push({cle:cle,texte:'📷 Photo',created_at:new Date().toISOString(),expediteur_id:uid,expediteur:session.nom||'Client',produit_id:c.produitId,produit:c.produitNom||'',vendeur_id:c.vendeurId,acheteur_id:c.acheteurId,citation:reponseChat?{id:reponseChat.id,de:reponseChat.de,texte:reponseChat.texte}:null,media_type:'photo',media_chemin:chemin,media_mime:'image/jpeg'});
+sauverFile();
+annulerReponse();
+recomposerChat(true);
+bandeau('Pas de connexion : la photo partira dès que le réseau sera revenu.');
+viderFile();
+}
