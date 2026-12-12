@@ -40,7 +40,6 @@ const c=chatCourant;
 if(erreur) erreur.textContent='';
 if(contactBloque()){if(erreur) erreur.textContent='Vous avez bloqué ce contact. Débloquez-le pour lui écrire.';return;}
 if(!c.produitId){if(erreur) erreur.textContent='Cette discussion est trop ancienne pour recevoir une réponse ici. Utilisez les boutons Appel ou WhatsApp en haut.';return;}
-if(!navigator.onLine){if(erreur) erreur.textContent='Pas de connexion : réessayez quand le réseau est revenu pour envoyer un vocal.';return;}
 if(!window.MediaRecorder||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){if(erreur) erreur.textContent='Les messages vocaux ne sont pas pris en charge sur ce téléphone.';return;}
 let flux;
 try{
@@ -120,11 +119,11 @@ envoiVocalEnCours=true;
 marquerEnvoiVocal(true);
 let chemin=null,fichierParti=false,insertionTentee=false;
 try{
-if(!navigator.onLine){bandeau('Pas de connexion : le vocal n’a pas été envoyé.','erreur');return;}
 const base=String(blob.type||'').split(';')[0];
 const ext=EXTENSIONS_VOCAL[base];
 if(!ext){bandeau('Ce téléphone enregistre dans un format que NioHub ne gère pas encore.','erreur');return;}
 if(blob.size>TAILLE_MAX_VOCAL){bandeau('Ce vocal est trop lourd. Faites-en un plus court.','erreur');return;}
+if(!reseauOk()){await mettreVocalEnAttente(c,blob,duree,ext);return;}   // pas de connexion : le vocal est gardé sur le téléphone et part au retour du réseau (étape 4.2)
 const s=await sessionValide();
 if(!s||!s.user_id){bandeau('Connectez-vous dans Profil pour envoyer un vocal.');montrer('profil');return;}
 const cle=Date.now()+'-'+Math.random().toString(36).slice(2,7);
@@ -200,7 +199,7 @@ bandeau('Ce vocal ne peut pas être lu sur ce téléphone.','erreur');
 
 function lireVocalChat(mid){
 if(selectionChat.size||ignorerClicChat) return;   // en sélection, un toucher choisit le message
-const m=chatLignes.find(x=>String(x.id)===String(mid));
+const m=chatLignes.find(x=>String(x.id)===String(mid))||pendingPourChat().find(x=>x.id==='attente-'+String(mid));   // un vocal encore en attente d'envoi peut aussi être écouté
 if(!m||!m.media_chemin) return;
 if(lecteurVocal&&String(lecteurVocal.mid)===String(mid)){
 if(lecteurVocal.audio.paused){lecteurVocal.audio.play().catch(erreurLectureVocal);}
@@ -223,6 +222,7 @@ a.play().catch(()=>{if(lecteurVocal&&lecteurVocal.audio===a) erreurLectureVocal(
 
 // Après chaque dessin du fil : on charge les vocaux qui manquent
 async function chargerVocauxFil(){
+await chargerAttentesLocales();   // les vocaux en attente sont relus depuis la copie du téléphone (pas du serveur)
 majVocalUI();
 const manquants=Array.from(new Set(Array.from(document.querySelectorAll('#chat-fil .bulle-vocal[data-media]')).map(x=>x.getAttribute('data-media')).filter(ch=>!urlPhotoPrete(ch)&&!photoIndisponible(ch))));
 if(!manquants.length) return;
@@ -230,4 +230,55 @@ const s=await sessionValide();
 if(!s||!s.user_id) return;
 for(const ch of manquants){await obtenirPhoto(s,ch);}
 if(document.getElementById('chat-fil')) majVocalUI();
+}
+
+// ---------- vocaux en attente d'envoi (étape 4.2 du mode hors ligne) ----------
+// Sans connexion, le vocal est gardé dans la base du téléphone (niohub_medias, sous son chemin FINAL) et une ligne est ajoutée
+// à la file des messages (fileMessages, messages.js). Au retour du réseau, viderFile() envoie d'abord le fichier, puis le message.
+// Aucun doublon possible : le fichier a un chemin fixe et le message porte client_id = cle (le serveur refuse un second envoi).
+async function mettreVocalEnAttente(c,blob,duree,ext){
+const session=lireSession()||{};
+const uid=chatMoi||session.user_id;
+if(!uid){bandeau('Connectez-vous dans Profil pour envoyer un vocal.');montrer('profil');return;}
+const cle=Date.now()+'-'+Math.random().toString(36).slice(2,7);
+const chemin=c.vendeurId+'/'+c.acheteurId+'/'+cle+'.'+ext;
+if(!(await ecrireMediaLocal(uid,chemin,blob))){bandeau('Ce téléphone n’a pas pu garder le vocal : réessayez.','erreur');return;}   // rien n'est mis en file si la copie n'est pas sûre
+urlsPhotos.set(chemin,URL.createObjectURL(blob));
+fileMessages.push({cle:cle,texte:'🎤 Message vocal',created_at:new Date().toISOString(),expediteur_id:uid,expediteur:session.nom||'Client',produit_id:c.produitId,produit:c.produitNom||'',vendeur_id:c.vendeurId,acheteur_id:c.acheteurId,citation:reponseChat?{id:reponseChat.id,de:reponseChat.de,texte:reponseChat.texte}:null,media_type:'vocal',media_chemin:chemin,media_duree:duree,media_mime:String(blob.type||'')});
+sauverFile();
+annulerReponse();
+recomposerChat(true);
+bandeau('Pas de connexion : le vocal partira dès que le réseau sera revenu.');
+viderFile();
+}
+
+// Appelée par viderFile() : envoie le fichier d'un média en attente. Renvoie 'ok', 'retry' (réessayer plus tard) ou 'refus' (définitif).
+async function televerserMediaEnAttente(s,q){
+const blob=await lireMediaLocal(q.expediteur_id,q.media_chemin);
+if(!blob) return 'refus';   // la copie du téléphone n'existe plus : impossible à envoyer
+let r;
+try{r=await Donnees.medias.envoyer(s,q.media_chemin,blob);}catch(e){return 'retry';}
+if(r.ok) return 'ok';
+let t='';try{t=await r.text();}catch(e){}
+if(r.status===409||/duplicate|already exists/i.test(t)) return 'ok';   // le fichier est déjà parti lors d'un essai précédent
+if(r.status>=400&&r.status<500&&r.status!==408&&r.status!==429&&r.status!==401) return 'refus';
+return 'retry';
+}
+
+// Un média en attente est abandonné (message retiré de la file, ou refusé pour de bon) : sa copie quitte le téléphone
+function oublierMediaEnAttente(q,s){
+if(!q||!q.media_chemin) return;
+if(typeof oublierPhotosLocales==='function') oublierPhotosLocales([q.media_chemin]);
+if(q.fichier_parti&&s) Donnees.medias.supprimer(s,[q.media_chemin]).catch(()=>{});
+}
+
+// Après un redémarrage de l'appli : les médias en attente sont relus depuis la base du téléphone (même sans connexion)
+async function chargerAttentesLocales(){
+const uid=chatMoi||(lireSession()||{}).user_id;
+if(!uid) return;
+for(const q of fileMessages){
+if(!q.media_type||!q.media_chemin||q.expediteur_id!==uid||urlsPhotos.has(q.media_chemin)) continue;
+const b=await lireMediaLocal(uid,q.media_chemin);
+if(b) urlsPhotos.set(q.media_chemin,URL.createObjectURL(b));
+}
 }

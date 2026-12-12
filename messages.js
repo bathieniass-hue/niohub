@@ -353,7 +353,7 @@ function lireCacheChat(c){try{return JSON.parse(localStorage.getItem(cleCacheCha
 function pendingPourChat(){
 const c=chatCourant;
 if(!c) return [];
-return fileMessages.filter(q=>q.acheteur_id===c.acheteurId&&q.vendeur_id===c.vendeurId).map(q=>({id:'attente-'+q.cle,texte:q.texte,created_at:q.created_at,expediteur_id:q.expediteur_id,produit_id:q.produit_id,produit:q.produit,citation:q.citation||null,_attente:true}));
+return fileMessages.filter(q=>q.acheteur_id===c.acheteurId&&q.vendeur_id===c.vendeurId).map(q=>({id:'attente-'+q.cle,texte:q.texte,created_at:q.created_at,expediteur_id:q.expediteur_id,produit_id:q.produit_id,produit:q.produit,citation:q.citation||null,media_type:q.media_type||null,media_chemin:q.media_chemin||null,media_duree:q.media_duree||0,_attente:true}));
 }
 function recomposerChat(descendre){
 chatMessages=chatLignes.concat(pendingPourChat());
@@ -706,8 +706,23 @@ while(fileMessages.length){
 const q=fileMessages[0];
 const s=await sessionValide();
 if(!s||!s.user_id||s.user_id!==q.expediteur_id){reessayer=true;break;}
+if(q.media_type&&!q.fichier_parti){
+// Vocal (ou photo) écrit sans connexion : le fichier part d'abord, puis le message qui le désigne
+const etat=typeof televerserMediaEnAttente==='function'?await televerserMediaEnAttente(s,q):'retry';
+if(etat==='retry'){reessayer=true;break;}
+if(etat==='refus'){
+fileMessages.shift();
+sauverFile();
+if(typeof oublierMediaEnAttente==='function') oublierMediaEnAttente(q,s);
+bandeau('Un message vocal n’a pas pu être envoyé.','erreur');
+if(chatCourant) recomposerChat(false);
+continue;
+}
+q.fichier_parti=true;
+sauverFile();
+}
 let r;
-const corps=Object.assign({produit_id:q.produit_id,produit:q.produit||'',vendeur_id:q.vendeur_id,acheteur_id:q.acheteur_id,expediteur_id:q.expediteur_id,expediteur:q.expediteur||'Client',texte:q.texte},q.citation?{citation:q.citation}:{});   // la colonne citation n'est envoyée que pour une vraie réponse
+const corps=Object.assign({produit_id:q.produit_id,produit:q.produit||'',vendeur_id:q.vendeur_id,acheteur_id:q.acheteur_id,expediteur_id:q.expediteur_id,expediteur:q.expediteur||'Client',texte:q.texte},q.citation?{citation:q.citation}:{},q.media_type?{media_type:q.media_type,media_chemin:q.media_chemin,media_duree:q.media_duree}:{});   // la colonne citation n'est envoyée que pour une vraie réponse
 try{
 // client_id = identifiant créé sur le téléphone : le serveur refuse un second envoi du même message (voir supabase-messages-client-id.sql)
 r=await Donnees.messages.envoyer(s,clientIdActif?Object.assign({client_id:q.cle},corps):corps);
@@ -733,6 +748,7 @@ if(chatCourant) recomposerChat(false);
 // Refusé pour de bon : inutile de réessayer
 fileMessages.shift();
 sauverFile();
+if(typeof oublierMediaEnAttente==='function') oublierMediaEnAttente(q,s);
 bandeau('Un message n\'a pas pu être envoyé.','erreur');
 if(chatCourant) recomposerChat(false);
 }else{reessayer=true;break;}
@@ -926,6 +942,7 @@ if(ids.length) await supprimerMessagesLocaux(s.user_id,ids);
 const cheminsMedias=ids.map(id=>{const m=chatLignes.find(l=>String(l.id)===String(id));return m&&m.media_chemin;}).filter(Boolean);
 if(cheminsMedias.length&&typeof oublierPhotosLocales==='function') oublierPhotosLocales(cheminsMedias);   // les photos de ces messages quittent aussi ce téléphone   // effacement réel ; s'il échoue, le message reste au moins caché
 if(enAttente.size){
+fileMessages.filter(q=>enAttente.has(q.cle)&&q.media_chemin).forEach(q=>{if(typeof oublierMediaEnAttente==='function') oublierMediaEnAttente(q,null);});   // leur copie (vocal) quitte aussi le téléphone
 fileMessages=fileMessages.filter(q=>!enAttente.has(q.cle));   // pas encore partis : on les retire de la file
 sauverFile();
 }
@@ -980,6 +997,7 @@ if(choix==='moi'){await masquerSelectionPourMoi(choisis,true);return;}
 }
 if(enAttente.size){
 // messages pas encore partis : on les retire simplement de la file d'attente
+fileMessages.filter(q=>enAttente.has(q.cle)&&q.media_chemin).forEach(q=>{if(typeof oublierMediaEnAttente==='function') oublierMediaEnAttente(q,null);});   // leur copie (vocal) quitte aussi le téléphone
 fileMessages=fileMessages.filter(q=>!enAttente.has(q.cle));
 sauverFile();
 }
