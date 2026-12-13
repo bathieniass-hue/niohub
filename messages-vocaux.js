@@ -247,7 +247,7 @@ const cle=Date.now()+'-'+Math.random().toString(36).slice(2,7);
 const chemin=c.vendeurId+'/'+c.acheteurId+'/'+cle+'.'+ext;
 if(!(await ecrireMediaLocal(uid,chemin,blob))){bandeau('Ce téléphone n’a pas pu garder le vocal : réessayez.','erreur');return;}   // rien n'est mis en file si la copie n'est pas sûre
 urlsPhotos.set(chemin,URL.createObjectURL(blob));
-fileMessages.push({cle:cle,texte:'🎤 Message vocal',created_at:new Date().toISOString(),expediteur_id:uid,expediteur:session.nom||'Client',produit_id:c.produitId,produit:c.produitNom||'',vendeur_id:c.vendeurId,acheteur_id:c.acheteurId,citation:reponseChat?{id:reponseChat.id,de:reponseChat.de,texte:reponseChat.texte}:null,media_type:'vocal',media_chemin:chemin,media_duree:duree,media_mime:String(blob.type||'')});
+fileMessages.push({cle:cle,texte:'🎤 Message vocal',apres:dernierIdChat(),created_at:new Date().toISOString(),expediteur_id:uid,expediteur:session.nom||'Client',produit_id:c.produitId,produit:c.produitNom||'',vendeur_id:c.vendeurId,acheteur_id:c.acheteurId,citation:reponseChat?{id:reponseChat.id,de:reponseChat.de,texte:reponseChat.texte}:null,media_type:'vocal',media_chemin:chemin,media_duree:duree,media_mime:String(blob.type||'')});
 sauverFile();
 annulerReponse();
 recomposerChat(true);

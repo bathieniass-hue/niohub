@@ -350,13 +350,38 @@ function cleCacheChat(c){return 'niohub_chat_'+c.acheteurId+'_'+c.vendeurId;}
 function sauverCacheChat(c){try{localStorage.setItem(cleCacheChat(c),JSON.stringify(chatLignes.slice(-60)));}catch(e){}}
 function lireCacheChat(c){try{return JSON.parse(localStorage.getItem(cleCacheChat(c))||'null');}catch(e){return null;}}
 
+// Dernier message déjà affiché dans la discussion : sert de repère à un message écrit sans connexion (voir fusionnerAttentes)
+function dernierIdChat(){
+const l=chatLignes&&chatLignes.length?chatLignes[chatLignes.length-1]:null;
+return l?l.id:null;
+}
+
+// Place les messages en attente d'envoi (horloge) dans la discussion : chacun reste JUSTE APRÈS le message qui était
+// le dernier quand il a été écrit. Un message qui arrive ensuite se place donc en dessous, jamais au-dessus.
+// Sans repère (anciens messages en file) : tout en bas, comme avant. Repère introuvable : tout en bas aussi.
+function fusionnerAttentes(lignes,attentes){
+if(!attentes||!attentes.length) return lignes;
+const res=lignes.slice();
+attentes.forEach(function(a){
+if(a.apres===undefined){res.push(a);return;}
+let i=0;
+if(a.apres!==null){
+const pos=res.findIndex(function(x){return !x._attente&&String(x.id)===String(a.apres);});
+i=pos<0?res.length:pos+1;
+}
+while(i<res.length&&res[i]._attente) i++;   // après les autres messages en attente posés au même endroit (ordre d'écriture)
+res.splice(i,0,a);
+});
+return res;
+}
+
 function pendingPourChat(){
 const c=chatCourant;
 if(!c) return [];
-return fileMessages.filter(q=>q.acheteur_id===c.acheteurId&&q.vendeur_id===c.vendeurId).map(q=>({id:'attente-'+q.cle,texte:q.texte,created_at:q.created_at,expediteur_id:q.expediteur_id,produit_id:q.produit_id,produit:q.produit,citation:q.citation||null,media_type:q.media_type||null,media_chemin:q.media_chemin||null,media_duree:q.media_duree||0,_attente:true}));
+return fileMessages.filter(q=>q.acheteur_id===c.acheteurId&&q.vendeur_id===c.vendeurId).map(q=>({id:'attente-'+q.cle,texte:q.texte,created_at:q.created_at,expediteur_id:q.expediteur_id,produit_id:q.produit_id,produit:q.produit,citation:q.citation||null,media_type:q.media_type||null,media_chemin:q.media_chemin||null,media_duree:q.media_duree||0,apres:q.apres,_attente:true}));
 }
 function recomposerChat(descendre){
-chatMessages=chatLignes.concat(pendingPourChat());
+chatMessages=fusionnerAttentes(chatLignes,pendingPourChat());
 majEpinglesChat(true);   // retire les épingles dont le message a disparu
 dessinerFil(descendre);
 }
@@ -679,7 +704,7 @@ chatMoi=s.user_id;
 const session=lireSession()||{};
 champ.value='';
 ajusterChampChat();
-fileMessages.push({cle:Date.now()+'-'+Math.random().toString(36).slice(2,7),texte:texte,created_at:new Date().toISOString(),expediteur_id:chatMoi,expediteur:session.nom||'Client',produit_id:c.produitId,produit:c.produitNom||'',vendeur_id:c.vendeurId,acheteur_id:c.acheteurId,citation:reponseChat?{id:reponseChat.id,de:reponseChat.de,texte:reponseChat.texte}:null});
+fileMessages.push({cle:Date.now()+'-'+Math.random().toString(36).slice(2,7),texte:texte,apres:dernierIdChat(),created_at:new Date().toISOString(),expediteur_id:chatMoi,expediteur:session.nom||'Client',produit_id:c.produitId,produit:c.produitNom||'',vendeur_id:c.vendeurId,acheteur_id:c.acheteurId,citation:reponseChat?{id:reponseChat.id,de:reponseChat.de,texte:reponseChat.texte}:null});
 reponseChat=null;
 majReponseChat();
 sauverFile();
