@@ -124,3 +124,5 @@ nav{padding-top:12px}
 .extrait-ligne small{display:block;margin-bottom:2px;font-size:11px;color:var(--doux)}
 .extrait-ligne.auteur{margin-left:auto;background:#10301F}
 .extrait-ligne.signale{background:rgba(224,165,46,.12);border:1px solid rgba(224,165,46,.4)}
+.zone-google{margin:14px 0 4px;min-height:44px;display:flex;justify-content:center}
+.msg-connexion{color:#ff8a80;font-size:14px;min-height:20px;text-align:center}

@@ -1,7 +1,10 @@
 // NioHub Admin : voir et modifier toutes les boutiques, tous les produits et tous les profils.
 // Les droits sont vérifiés par Supabase (table « admins » + règles RLS) : cette page seule ne donne aucun accès.
 
-const CLE_SESSION='niohub_session_v2';
+// Session PROPRE à l'admin : elle n'a plus aucun lien avec celle de l'appli NioHub (niohub_session_v2)
+const CLE_SESSION='niohub_admin_session_v1';
+const DUREE_SESSION_ADMIN=12*3600;   // secondes : au-delà, il faut se reconnecter
+const GOOGLE_CLIENT_ID='50169831108-3s06f0e470g65mepslf0a54ht49hjaci.apps.googleusercontent.com';
 const PAGE=50;
 
 const TABLES={
@@ -40,17 +43,24 @@ function court(v,n){const s=String(v===null||v===undefined?'':v);return s.length
 function urlImage(u){return typeof u==='string'&&u.startsWith(SUPABASE_URL+'/storage/')?u:'';}
 function prixTexte(v){const n=Number(String(v).replace(/\D/g,''));return n?String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'.')+' F':String(v||'');}
 
-// ---------- session (la même que celle de l'appli NioHub) ----------
+// ---------- session de l'admin (séparée de celle de l'appli) ----------
 function lireSession(){try{return JSON.parse(localStorage.getItem(CLE_SESSION)||'null');}catch(e){return null;}}
+function effacerSession(){try{localStorage.removeItem(CLE_SESSION);}catch(e){}}
+// Révoque seulement CETTE session (scope=local) : les autres appareils ne sont pas déconnectés
+function revoquerSession(s){
+if(!s||!s.access_token) return Promise.resolve();
+return fetch(SUPABASE_URL+'/auth/v1/logout?scope=local',{method:'POST',headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+s.access_token}}).catch(function(){});
+}
 async function session(){
 const s=lireSession();
 if(!s||!s.access_token) return null;
+if(!s.connecte_le||Date.now()/1000-s.connecte_le>DUREE_SESSION_ADMIN){effacerSession();return null;}   // session trop ancienne : nouvelle connexion obligatoire
 if(s.expires_at-60>Date.now()/1000) return s;
 try{
 const r=await fetch(SUPABASE_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:s.refresh_token})});
-if(!r.ok) return (r.status===400||r.status===401||r.status===403)?null:s;
+if(!r.ok){if(r.status===400||r.status===401||r.status===403){effacerSession();return null;}return s;}
 const j=await r.json();
-// on garde la session partagée avec l'appli à jour (le jeton de renouvellement ne sert qu'une fois)
+// on garde la session de l'admin à jour (le jeton de renouvellement ne sert qu'une fois)
 const n=Object.assign({},s,{access_token:j.access_token,refresh_token:j.refresh_token||s.refresh_token,expires_at:Math.floor(Date.now()/1000)+(j.expires_in||3600)});
 localStorage.setItem(CLE_SESSION,JSON.stringify(n));
 return n;
@@ -160,6 +170,7 @@ drop policy if exists \"admin lit presence_jours\" on public.presence_jours;
 create policy \"admin lit presence_jours\" on public.presence_jours for select to authenticated using (public.est_admin());
 -- Les fonctions concernées : signaler_presence, signaler_hors_ligne, definir_statut_visible et statut_en_ligne.`;
 }
+// (plus appelé : le compte administrateur ne s'active plus depuis cette page ; texte gardé pour mémoire)
 function ecranConfig(s){
 const sql=sqlConfig(s&&s.email);
 const c=document.getElementById('contenu');
@@ -173,11 +184,74 @@ h('button',{onclick:()=>location.reload()},'Actualiser')
 ));
 document.getElementById('onglets').replaceChildren();
 }
-function ecranConnexion(){
+// Connexion propre à l'admin : Google, puis contrôle de la liste « admins » AVANT de garder la moindre session
+let googleAdminInitialise=false;
+function chargerGoogleAdmin(){
+return new Promise(function(ok,ko){
+if(window.google&&google.accounts&&google.accounts.id) return ok();
+const sc=document.createElement('script');
+sc.src='https://accounts.google.com/gsi/client';
+sc.async=true;
+sc.onload=function(){ok();};
+sc.onerror=function(){ko(new Error('google'));};
+document.head.appendChild(sc);
+});
+}
+function ecranConnexion(message){
+document.getElementById('onglets').replaceChildren();
+document.getElementById('qui').textContent='';
+document.getElementById('deconnexion-admin').hidden=true;
+const zone=h('div',{id:'bouton-google-admin',class:'zone-google'});
+const msg=h('p',{id:'msg-connexion',class:'msg-connexion'},message||'');
 document.getElementById('contenu').replaceChildren(h('div',{class:'config'},
-h('h2',null,'Connexion nécessaire'),
-h('p',null,'Connectez-vous d\'abord avec votre compte dans l\'application NioHub (même navigateur), puis revenez sur cette page.'),
-h('a',{class:'bouton',href:'index.html'},'Ouvrir NioHub')
+h('h2',null,'Connexion administrateur'),
+h('p',null,'Cette page a sa propre connexion, séparée de celle de l\'application. Utilisez le compte Google réservé à l\'administration.'),
+zone,
+msg
+));
+chargerGoogleAdmin().then(function(){
+if(!googleAdminInitialise){
+google.accounts.id.initialize({client_id:GOOGLE_CLIENT_ID,callback:connexionAdminGoogle,auto_select:false,cancel_on_tap_outside:true});
+googleAdminInitialise=true;
+}
+google.accounts.id.disableAutoSelect();
+google.accounts.id.renderButton(zone,{theme:'outline',size:'large',shape:'pill',text:'signin_with',width:300});
+}).catch(function(){msg.textContent='Connexion Google indisponible pour le moment.';});
+}
+async function connexionAdminGoogle(reponse){
+const msg=function(t){const e=document.getElementById('msg-connexion');if(e) e.textContent=t;};
+try{
+const r=await fetch(SUPABASE_URL+'/auth/v1/token?grant_type=id_token',{method:'POST',headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({provider:'google',id_token:reponse.credential})});
+const j=await r.json();
+if(!r.ok||!j.access_token||!j.user){msg('Connexion refusée.');return;}
+const s={access_token:j.access_token,refresh_token:j.refresh_token,expires_at:Math.floor(Date.now()/1000)+(j.expires_in||3600),user_id:j.user.id,email:j.user.email||'',connecte_le:Math.floor(Date.now()/1000)};
+// La session n'est gardée que si ce compte figure dans la liste des administrateurs (table « admins »)
+const ra=await fetch(SUPABASE_URL+'/rest/v1/admins?select=user_id&user_id=eq.'+encodeURIComponent(s.user_id),{headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+s.access_token}});
+let autorise=false;
+if(ra.ok){const la=await ra.json();autorise=Array.isArray(la)&&la.length>0;}
+if(!autorise){
+await revoquerSession(s);   // le jeton d'un compte non autorisé est révoqué tout de suite
+effacerSession();
+msg('Ce compte n’est pas autorisé.');
+return;
+}
+localStorage.setItem(CLE_SESSION,JSON.stringify(s));
+location.reload();
+}catch(e){msg('Connexion impossible. Réessayez.');}
+}
+// Compte connecté mais absent de la liste des administrateurs : session supprimée et révoquée, aucune information affichée
+function refuserAdmin(s){
+revoquerSession(s);
+effacerSession();
+estAdmin=false;
+ecranConnexion('Ce compte n’est pas autorisé.');
+}
+function ecranVerifImpossible(){
+document.getElementById('onglets').replaceChildren();
+document.getElementById('contenu').replaceChildren(h('div',{class:'config'},
+h('h2',null,'Vérification impossible'),
+h('p',null,'Le serveur n\'a pas répondu. Vérifiez votre connexion puis réessayez.'),
+h('button',{onclick:()=>location.reload()},'Actualiser')
 ));
 }
 
@@ -1475,16 +1549,19 @@ async function verifierAdmin(forcer){
 const s=await session();
 if(!s){ecranConnexion();return false;}
 document.getElementById('qui').textContent=s.email||'';
-if(!forcer&&estAdmin) return true;
+if(!forcer&&estAdmin){document.getElementById('deconnexion-admin').hidden=false;return true;}
+let verdict=null;   // true = administrateur, false = refusé, null = on ne sait pas (réseau, serveur)
 try{
 const r=await api('admins?select=user_id&user_id=eq.'+encodeURIComponent(s.user_id));
 if(r.ok){
 const l=await r.json();
-if(l.length){estAdmin=true;return true;}
+verdict=Array.isArray(l)&&l.length>0;
 }
 }catch(e){}
+if(verdict===true){estAdmin=true;document.getElementById('deconnexion-admin').hidden=false;return true;}
 estAdmin=false;
-ecranConfig(s);
+if(verdict===false){refuserAdmin(s);return false;}
+ecranVerifImpossible();   // panne passagère : on ne supprime pas la session
 return false;
 }
 (async function(){
@@ -1501,6 +1578,11 @@ setInterval(()=>{if(document.visibilityState==='visible') majNouveaux();},20000)
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible') majNouveaux();});
 majBoutonNotif();
 document.getElementById('notif-admin').addEventListener('click',activerNotifAdmin);
+document.getElementById('deconnexion-admin').addEventListener('click',async function(){
+await revoquerSession(lireSession());
+effacerSession();
+location.reload();
+});
 if('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message',ev=>{if(ev.data&&ev.data.onglet) ouvrirOnglet(ev.data.onglet);});
 }
 })();
