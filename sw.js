@@ -1,184 +1,221 @@
-// Service worker de NioHub : l'application s'ouvre même avec un réseau lent ou coupé.
-// Stratégie : réseau d'abord (toujours la dernière version), copie gardée en secours.
-// Les données (Supabase) et Google ne passent jamais par ce cache.
-try{importScripts('version.js');}catch(e){} // numéro de version : version.js est la seule source
-const VERSION='niohub-'+(self.NIOHUB_VERSION||'inconnue');
-const FICHIERS=[
-'./','index.html','style.css','manifest.json','conditions.html','version.js',
-'icones-nav.png','icones-accueil.png','icones-favoris.png','icones-boutique.png','icones-liste.png','icones-categories.png','icones-liste-clair.svg','icones-categories-clair.svg','icone-crayon.png','icone-retour.png','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png','logo-n.png',
-'ecran-accueil.js','ecran-fiche.js','ecran-commande.js','ecran-ajout.js','ecran-boutique.js','ecran-boutique-form.js','ecran-mesproduits.js','ecran-profil.js','ecran-menu.js','ecran-statut.js','ecran-vitrine.js','ecran-bandeau.js','ecran-achats.js','ecran-liste-commandes.js','ecran-raccourcis.js','ecran-avis.js','ecran-parametres.js','ecran-avis-recus.js','ecran-fiche-details.js','ecran-contact.js','ecran-catalogue.js','ecran-recherche.js','ecran-mon-produit.js','ecran-compte.js','ecran-messages.js','ecran-menu-chat.js','ecran-notifications.js','ecran-boutique-etat.js','ecran-pwa.js','ecran-details-produit.js','ecran-monter.js','ecran-connexion.js','ecran-liaisons.js','diagnostic.js','config.js','donnees-hors-ligne.js','donnees-base.js','donnees-auth.js','donnees-produits.js','donnees-boutiques.js','donnees-commandes.js','donnees-avis.js','donnees-profils.js','donnees-messages.js','donnees-presence.js','donnees-messages-locales.js','donnees-medias.js','donnees-contacts.js','donnees-support.js','donnees-notifications.js','donnees-photos.js','bandeau.js','app.js','commande.js','boutique.js','compte.js','messages.js','messages-photos.js','messages-vocaux.js','appareil-info.js','presence.js','selection-conversations.js','messages-epingles.js','menu-chat.js','avis.js','statut.js','liste-commandes.js','achats.js',
-'vitrine.js','profil.js','parametres.js','contact.js','notifications.js','favoris.js','raccourcis.js','recherche.js','boutique-fiche.js','details-produit.js','ajout-produit.js','mon-produit.js','fiche-details.js','pwa.js','connexion.js'
+// OnlyUs : service worker (V0.9.1)
+// Rôle : permettre l'installation et ouvrir l'INTERFACE tout de suite, avec ou sans connexion.
+// Les données (messages, profils) ne sont JAMAIS mises en cache ici.
+// V0.7 : « d'abord l'appareil ». L'interface est servie depuis la copie locale IMMÉDIATEMENT, même quand une connexion
+// existe mais est très lente (avant : on attendait le réseau jusqu'à 4 s PAR fichier). La copie est rafraîchie en
+// arrière-plan quand elle a plus de 30 minutes. Changez VERSION à chaque mise à jour du site : la nouvelle version
+// s'installe en arrière-plan et l'application propose d'actualiser.
+// V0.8 : « Distribué » confirmé par le téléphone lui-même : à chaque Push reçu, le service worker note la réception
+// sur l'appareil puis la confirme au serveur (voir js/delivery-queue.js et supabase/09_push_delivery_confirm.sql).
+const VERSION = "onlyus-v0.9.1";
+const FRAICHEUR_MS = 30 * 60 * 1000;   // au-delà, la copie locale d'un fichier du site est revérifiée en arrière-plan
+const CACHE_PHOTO = "onlyus-notif-prive";   // miniature de la photo pour les notifications (voir js/notif-photo.js)
+const SUPABASE_ESM = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/+esm";
+const COQUILLE = [
+  "./",
+  "index.html",
+  "manifest.json",
+  "config.js",
+  "css/style.css",
+  "js/main.js",
+  "js/supabase.js",
+  "js/ui.js",
+  "js/state.js",
+  "js/profiles.js",
+  "js/auth.js",
+  "js/devices.js",
+  "js/verification.js",
+  "js/chat.js",
+  "js/home.js",
+  "js/profile.js",
+  "js/pwa.js",
+  "js/receipts.js",
+  "js/avatar.js",
+  "js/avatar-api.js",
+  "js/avatar-image.js",
+  "js/notifications.js",
+  "js/notifications-ui.js",
+  "js/sounds.js",
+  "js/presence.js",
+  "js/notif-photo.js",
+  "js/local-db.js",
+  "js/message-menu.js",
+  "js/reglages.js",
+  "js/delivery-queue.js",
+  "icons/icon-192.png",
+  "icons/icon-512.png",
 ];
-const DELAI_RESEAU=5000;
-const CACHE_PHOTOS='niohub-photos';   // photos des produits, boutiques et profils : gardées dans le téléphone
-const MAX_PHOTOS=400;
 
-function estPhoto(url,req){
-if(req.destination!=='image') return false;
-return (url.hostname.endsWith('.supabase.co')&&url.pathname.indexOf('/storage/v1/object/public/')===0)||url.hostname.endsWith('googleusercontent.com');
-}
-async function elaguerPhotos(cache){
-try{
-const cles=await cache.keys();
-if(cles.length>MAX_PHOTOS) for(const k of cles.slice(0,cles.length-MAX_PHOTOS)) await cache.delete(k);
-}catch(e){}
-}
-// Une photo ne change pas (même adresse = même image) : copie d'abord, réseau ensuite
-async function photoEnCache(req){
-const cache=await caches.open(CACHE_PHOTOS);
-const copie=await cache.match(req);
-if(copie) return copie;
-try{
-// Demande « normale » (CORS) : réponse lisible et peu coûteuse à garder
-const rep=await fetch(req.url,{mode:'cors',credentials:'omit'});
-if(rep&&rep.ok){cache.put(req,rep.clone());elaguerPhotos(cache);return rep;}
-}catch(e){}
-try{return await fetch(req);}catch(e){return Response.error();}
+// V0.8 : file d'attente + envoi des confirmations de distribution. Jamais bloquant : sans ce fichier, les notifications
+// s'affichent comme avant (seule la confirmation par le téléphone est absente).
+try { importScripts("js/delivery-queue.js"); } catch { /* ignoré */ }
+const LIVRAISON = () => self.OnlyUsLivraison || null;
+const UUID_MSG = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// Bibliothèque Supabase (jsDelivr) : le fichier principal importe d'autres fichiers jsDelivr. On les met TOUS en
+// cache à l'installation, sinon la première ouverture sans connexion échouerait.
+async function precacherEsm(cache, url, profondeur = 0) {
+  if (profondeur > 3) return;
+  if (await cache.match(url)) return;
+  const rep = await fetch(url);
+  if (!rep.ok) return;
+  await cache.put(url, rep.clone());
+  const texte = await rep.text();
+  const liens = new Set();
+  for (const m of texte.matchAll(/(?:from|import)\s*\(?\s*["'](\/npm\/[^"']+)["']/g)) liens.add(new URL(m[1], url).href);
+  await Promise.allSettled([...liens].map((l) => precacherEsm(cache, l, profondeur + 1)));
 }
 
-self.addEventListener('install',e=>{
-e.waitUntil((async()=>{
-const cache=await caches.open(VERSION);
-// Un fichier manquant n'empêche pas l'installation des autres
-await Promise.all(FICHIERS.map(f=>cache.add(new Request(f,{cache:'reload'})).catch(()=>{})));
-await self.skipWaiting();
-})());
+self.addEventListener("install", (e) => {
+  e.waitUntil(
+    caches.open(VERSION).then((cache) =>
+      // allSettled : un fichier manquant ne bloque pas l'installation. cache:"reload" : toujours la version du serveur
+      // (jamais une copie plus ancienne du cache HTTP du navigateur).
+      Promise.allSettled([
+        ...COQUILLE.map((u) => cache.add(new Request(u, { cache: "reload" }))),
+        precacherEsm(cache, SUPABASE_ESM),
+      ])
+    )
+  );
+  self.skipWaiting();
 });
 
-self.addEventListener('activate',e=>{
-e.waitUntil((async()=>{
-const noms=await caches.keys();
-await Promise.all(noms.filter(n=>n!==VERSION&&n!==CACHE_PHOTOS).map(n=>caches.delete(n)));
-await self.clients.claim();
-})());
+self.addEventListener("activate", (e) => {
+  e.waitUntil(
+    caches.keys().then((cles) => Promise.all(cles.filter((k) => k !== VERSION && k !== CACHE_PHOTO).map((k) => caches.delete(k))))
+  );
+  self.clients.claim();
 });
 
-self.addEventListener('fetch',e=>{
-const req=e.request;
-if(req.method!=='GET') return;
-const url=new URL(req.url);
-if(url.origin!==self.location.origin){
-if(estPhoto(url,req)) e.respondWith(photoEnCache(req));
-return;
+// Copie plus ancienne que FRAICHEUR_MS ? (en-tête « Date » du serveur ; absent -> à revérifier)
+function trop_ancienne(rep) {
+  const d = Date.parse(rep.headers.get("date") || "");
+  return !d || Date.now() - d > FRAICHEUR_MS;
 }
-// Le contrôle de version (version.js demandé avec « ?... ») va toujours directement sur le réseau ; sans « ? » c'est le chargement normal, servi par la copie
-if(url.pathname.endsWith('/version.js')&&url.search) return;
-// Démarrage instantané : on sert tout de suite la copie gardée dans le téléphone (installée avant le premier lancement),
-// et on la remet à jour en arrière-plan pour la prochaine ouverture. Sans copie, on passe par le réseau.
-e.respondWith((async()=>{
-const cache=await caches.open(VERSION);
-let copie=await cache.match(req,{ignoreSearch:true});
-if(!copie&&req.mode==='navigate') copie=await cache.match('index.html');
-const maj=fetch(req,{cache:'no-cache'}).then(rep=>{
-if(rep&&rep.ok) cache.put(req,rep.clone());
-return rep;
-}).catch(()=>null);
-if(copie){e.waitUntil(maj);return copie;}
-const rep=await Promise.race([maj,new Promise(res=>setTimeout(()=>res(null),DELAI_RESEAU*2))]);
-return rep||Response.error();
-})());
+
+self.addEventListener("fetch", (e) => {
+  const req = e.request;
+  if (req.method !== "GET") return;
+  const url = new URL(req.url);
+  if (url.protocol !== "https:" && url.hostname !== "localhost") return;
+
+  // Jamais d'interception des appels Supabase (authentification, données)
+  if (url.hostname.endsWith(".supabase.co") || url.hostname.endsWith(".supabase.in")) return;
+
+  const memeOrigine = url.origin === self.location.origin;
+  const cdn = url.hostname === "cdn.jsdelivr.net";
+  if (!memeOrigine && !cdn) return;
+
+  e.respondWith((async () => {
+    const cache = await caches.open(VERSION);
+    const navigation = req.mode === "navigate";
+    const copie = (await cache.match(req, { ignoreSearch: navigation })) || (navigation ? await cache.match("index.html") : null);
+
+    // Recherche sur le réseau, copie gardée pour la prochaine fois. Fichiers jsDelivr : versions figées (jamais revérifiées).
+    const reseau = () => fetch(memeOrigine ? new Request(req, { cache: "no-cache", priority: "low" }) : req).then((rep) => {
+      if (rep.ok) cache.put(req, rep.clone()).catch(() => {});
+      return rep;
+    });
+
+    if (copie) {
+      // L'interface s'ouvre tout de suite. Revérification en arrière-plan seulement si la copie est ancienne.
+      if (memeOrigine && trop_ancienne(copie)) e.waitUntil(reseau().catch(() => {}));
+      return copie;
+    }
+    try { return await reseau(); } catch { return Response.error(); }
+  })());
 });
 
-// Pastille sur l'icône de l'application : nombre de notifications encore affichées (iPhone, et Android quand c'est possible)
-async function majPastilleApp(){
-try{
-const n=(await self.registration.getNotifications()).length;
-const nav=self.navigator;
-if(nav&&nav.setAppBadge){
-if(n>0) await nav.setAppBadge(n); else await nav.clearAppBadge();
-}
-}catch(e){}
+// ---------- Notifications Web Push (V0.4) ----------
+// Le contenu (complet ou discret) est décidé et chiffré par le SERVEUR : ici on affiche seulement ce qui est reçu.
+// Aucune donnée n'est mise en cache et rien n'est journalisé.
+const ICONE = "icons/icon-192.png";
+
+// Safari (iPhone, iPad, Mac) : chaque Push reçu DOIT afficher une notification, sinon le système peut retirer
+// l'abonnement. Depuis la V0.4.1, le SERVEUR n'envoie plus de Push à un appareil où OnlyUs est visible (présence
+// temporaire, voir supabase/07_notifications_v041.sql) : ce qui arrive ici doit donc être affiché, jamais avalé.
+const UA = (self.navigator && self.navigator.userAgent) || "";
+const SAFARI = /AppleWebKit/.test(UA) && !/Chrome|Chromium|CriOS|Edg|OPR|SamsungBrowser|Android/.test(UA);
+
+// Miniature locale de la photo de l'expéditeur -> data: URL (aucune adresse réseau, aucun lien privé).
+async function photoExpediteur() {
+  try {
+    const cache = await caches.open(CACHE_PHOTO);
+    const rep = await cache.match(new URL("__onlyus/photo-expediteur", self.registration.scope).href);
+    if (!rep || rep.headers.get("Content-Type") !== "image/jpeg") return null;
+    const octets = new Uint8Array(await rep.arrayBuffer());
+    if (!octets.length || octets.length > 48 * 1024) return null;
+    let bin = "";
+    for (let i = 0; i < octets.length; i += 8192) bin += String.fromCharCode.apply(null, octets.subarray(i, i + 8192));
+    return "data:image/jpeg;base64," + btoa(bin);
+  } catch { return null; }
 }
 
-// Photo de la discussion avec le logo NioHub en bas à droite (Android ; l'iPhone affiche toujours le logo de l'application)
-async function iconeComposee(urlPhoto){
-try{
-if(!urlPhoto||typeof OffscreenCanvas==='undefined'||typeof createImageBitmap==='undefined') return null;
-const [rp,rl]=await Promise.all([fetch(urlPhoto,{mode:'cors'}),fetch('icon-192.png')]);
-if(!rp.ok||!rl.ok) return null;
-const [bp,bl]=await Promise.all([createImageBitmap(await rp.blob()),createImageBitmap(await rl.blob())]);
-const T=192;
-const c=new OffscreenCanvas(T,T);
-const g=c.getContext('2d');
-const m=Math.min(bp.width,bp.height);
-g.save();
-g.beginPath();g.arc(T/2,T/2,T/2,0,Math.PI*2);g.clip();
-g.drawImage(bp,(bp.width-m)/2,(bp.height-m)/2,m,m,0,0,T,T);
-g.restore();
-const L=76,x=T-L-4,y=T-L-4;
-g.beginPath();g.arc(x+L/2,y+L/2,L/2+4,0,Math.PI*2);g.fillStyle='#ffffff';g.fill();
-g.save();
-g.beginPath();g.arc(x+L/2,y+L/2,L/2,0,Math.PI*2);g.clip();
-g.drawImage(bl,x,y,L,L);
-g.restore();
-const blob=await c.convertToBlob({type:'image/png'});
-return await new Promise(res=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=()=>res(null);fr.readAsDataURL(blob);});
-}catch(e){return null;}
+// Affiche la notification (ou, hors Safari, la laisse au temps réel si l'application est visible).
+async function afficher(d) {
+  const titre = typeof d.t === "string" && d.t ? d.t.slice(0, 60) : "OnlyUs";
+  const corps = typeof d.b === "string" && d.b ? d.b.slice(0, 160) : "Nouveau message";
+  const tag = typeof d.tag === "string" && d.tag ? d.tag.slice(0, 80) : "onlyus";
+  // Hors Safari (Android/Chrome...) : filet de sécurité si la présence serveur a expiré alors que l'app est visible
+  // (le temps réel affiche déjà le message). Sur Safari : toujours afficher (voir plus haut).
+  if (!SAFARI && d.test !== true) {
+    const fenetres = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    if (fenetres.some((c) => c.visibilityState === "visible")) return;
+  }
+  // Photo : seulement pour une notification « complète » (le serveur n'envoie un vrai nom qu'en mode complet),
+  // et pas sur Safari qui affiche de toute façon l'icône de l'application.
+  const complete = d.test !== true && titre !== "OnlyUs";
+  const photo = complete && !SAFARI ? await photoExpediteur() : null;
+  await self.registration.showNotification(titre, {
+    body: corps, tag, icon: photo || ICONE, badge: ICONE, lang: "fr",
+    data: { url: "#/discussion" },
+  });
 }
 
-// Notification reçue du serveur (même application fermée)
-self.addEventListener('push',e=>{
-let d={};
-try{d=e.data?e.data.json():{};}catch(err){d={titre:'NioHub',corps:e.data?e.data.text():''};}
-e.waitUntil((async()=>{
-const fenetres=await clients.matchAll({type:'window',includeUncontrolled:true});
-const ios=/iPhone|iPad|iPod/.test(self.navigator.userAgent||'');
-// Application ouverte devant l'utilisateur : elle s'affiche déjà elle-même (sauf sur iPhone, qui exige toujours une notification)
-if(!ios&&fenetres.some(f=>f.visibilityState==='visible')) return;
-const icone=(await iconeComposee(d.photo))||'icon-192.png';
-// Chaque notification est séparée : les anciennes ne sont plus remplacées
-await self.registration.showNotification(d.titre||'NioHub',{body:d.corps||'',icon:icone,badge:'icon-192.png',tag:(d.tag||'niohub')+'-'+Date.now(),timestamp:Date.now(),data:{ouvrir:d.ouvrir||'',conv:d.conv||null,url:d.url||'',nid:d.nid||null}});
-await majPastilleApp();
-})());
+self.addEventListener("push", (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch { d = {}; }
+  // V0.8 : identifiant du message (absent d'un Push de test ou d'un serveur ancien -> aucune confirmation).
+  const mid = d.test !== true && typeof d.mid === "string" && UUID_MSG.test(d.mid) ? d.mid.toLowerCase() : null;
+
+  e.waitUntil((async () => {
+    const livraison = LIVRAISON();
+    // 1) Noter la réception SUR L'APPAREIL, sans attendre : jamais devant l'affichage (Safari exige une notification).
+    const note = mid && livraison ? livraison.memoriser(mid).catch(() => {}) : null;
+    // 2) Afficher d'abord. Une erreur d'affichage n'empêche pas de confirmer : l'événement Push a bien été traité ici.
+    try { await afficher(d); } catch { /* ignoré */ }
+    // 3) Confirmer au serveur (délai court). Hors réseau : la confirmation reste notée et repart au prochain événement.
+    if (livraison && mid) {
+      try {
+        await note;
+        const bilan = await livraison.vider();
+        // Android/Chrome : nouvel essai automatique au retour du réseau (Background Sync). Absent sur iPhone : voir rapport.
+        if (bilan && bilan.restantes > 0 && self.registration.sync) { try { await self.registration.sync.register("onlyus-livraison"); } catch { /* ignoré */ } }
+      } catch { /* ignoré */ }
+    }
+  })());
 });
 
-self.addEventListener('notificationclose',e=>{e.waitUntil(majPastilleApp());});
+// Android/Chrome : le réseau est revenu -> envoyer les confirmations restées en attente. (Non disponible sur iPhone.)
+self.addEventListener("sync", (e) => {
+  if (e.tag !== "onlyus-livraison") return;
+  const livraison = LIVRAISON();
+  if (!livraison) return;
+  e.waitUntil(livraison.vider().then((b) => { if (b && b.restantes > 0 && b.raison === "reseau") throw new Error("réessayer"); }));
+});
 
-// Appui sur une notification : on ramène l'application au premier plan, sur le bon écran (la bonne discussion pour un message)
-self.addEventListener('notificationclick',e=>{
-e.notification.close();
-const data=e.notification.data||{};
-// Notification de l'administration : on ouvre admin.html sur le bon onglet
-if(data.url){
-const cibleAdmin=new URL(data.url,self.registration.scope).href;
-e.waitUntil((async()=>{
-await majPastilleApp();
-const fenetres=await clients.matchAll({type:'window',includeUncontrolled:true});
-const f=fenetres.find(x=>x.url.split('?')[0]===cibleAdmin.split('?')[0]);
-if(f){
-try{await f.focus();}catch(err){}
-try{if(f.navigate){await f.navigate(cibleAdmin);return;}}catch(err){}
-f.postMessage({onglet:new URL(cibleAdmin).searchParams.get('onglet')});
-return;
-}
-if(clients.openWindow) return clients.openWindow(cibleAdmin);
-})());
-return;
-}
-const cible=data.ouvrir||'';
-const conv=data.conv||null;
-let url='./';
-if(cible){
-url+='?ouvrir='+encodeURIComponent(cible);
-if(data.nid) url+='&nid='+encodeURIComponent(data.nid);
-if(conv&&conv.v&&conv.a) url+='&p='+encodeURIComponent(conv.p==null?'':conv.p)+'&v='+encodeURIComponent(conv.v)+'&a='+encodeURIComponent(conv.a);
-}
-e.waitUntil((async()=>{
-await majPastilleApp();
-const fenetres=await clients.matchAll({type:'window',includeUncontrolled:true});
-const f=fenetres.find(x=>x.visibilityState==='visible')||fenetres[0];
-if(f){
-if(f.visibilityState==='visible'){
-if(cible) f.postMessage({ouvrir:cible,conv:conv,nid:data.nid||null});
-try{await f.focus();}catch(err){}
-return;
-}
-// Application en arrière-plan : on la recharge directement sur le bon écran (plus fiable qu'un simple message)
-try{await f.focus();}catch(err){}
-try{if(f.navigate&&cible){await f.navigate(url);return;}}catch(err){}
-if(cible) f.postMessage({ouvrir:cible,conv:conv,nid:data.nid||null});
-return;
-}
-if(clients.openWindow) return clients.openWindow(url);
-})());
+// Toucher la notification : ouvrir (ou ramener au premier plan) OnlyUs sur la discussion.
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  e.waitUntil((async () => {
+    const fenetres = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const c of fenetres) {
+      if (c.url.startsWith(self.registration.scope)) {
+        try { await c.focus(); } catch { /* ignoré */ }
+        c.postMessage({ type: "open-chat" });
+        return;
+      }
+    }
+    await self.clients.openWindow(self.registration.scope + "#/discussion");
+  })());
 });
